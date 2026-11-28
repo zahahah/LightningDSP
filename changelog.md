@@ -1,3 +1,7 @@
+### v6.7.2-beta.6 (pre-release)
+- Embed signed app 1.7.2/code 156, fixing a crash caused by the Reverb intensity slider's `%` label.
+- Keep native driver/helper artifacts unchanged from beta.5; this is an app and packaging update only.
+
 ### v6.7.2-beta.5 (pre-release)
 
 * Rebuild the ARM64 effect driver and `ldspctl` for an Android 14/API 34 minimum; statically reject Binder NDK imports newer than API 34. Device runtime validation on Android 14/15 remains pending.

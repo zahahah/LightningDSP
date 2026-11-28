@@ -15,12 +15,12 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import package_6511_pixel_native_control_v3 as baseline
 from ldsp import validate_ldsp_elf as elf_gate
 
-VERSION = 'v6.7.2-beta.5'
-VERSION_CODE = 217
+VERSION = 'v6.7.2-beta.6'
+VERSION_CODE = 218
 APP_PACKAGE = 'com.lightning.dsp'
 APP_VERSION = '1.7.2'
-APP_CODE = 155
-APP_SOURCE_COMMIT = '74fa64386ab2db9ad196f6aa8ecc371503fc94da'
+APP_CODE = 156
+APP_SOURCE_COMMIT = '34c716a99ff238134859cdd86934d320150d673a'
 TRUSTED_APK_SIGNER = 'c18c2d21eee51c357d9485c781be9bf201131c6fa94bab97b93c94b710c40357'
 CANDIDATE = 'native-control/ldsp-candidate.json'
 PROVENANCE = 'native-control/ldsp-build-provenance.json'
@@ -86,7 +86,7 @@ def digest(path):
 def verify_candidate(root=ROOT, readelf=None):
     manifest = json.loads((root / CANDIDATE).read_text())
     provenance = json.loads((root / PROVENANCE).read_text())
-    if (manifest.get('iteration') != 11 or manifest.get('state') != 'ready-for-package' or
+    if (manifest.get('iteration') != 12 or manifest.get('state') != 'ready-for-package' or
             manifest.get('wireProtocol') != 3 or manifest.get('service') != 'ldsp.control' or
             manifest.get('descriptor') != 'lightning.dsp.ILightningDspControl' or
             manifest.get('profile') != 'dual-entry-effect-v4-legacy-arm64' or

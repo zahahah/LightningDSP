@@ -94,7 +94,7 @@ The module installs its library and effect configuration systemlessly. It does n
 ### Android version compatibility
 
 The 6.7.1 stable release and earlier 6.7.2 prereleases use ARM64 binaries that import a
-Binder NDK API introduced in Android 16/API 36. The 6.7.2-beta.5 Actions
+Binder NDK API introduced in Android 16/API 36. The 6.7.2-beta.6 Actions
 candidate rebuilds the driver and `ldspctl` helper for an Android 14/API 34
 minimum and checks their imported Binder NDK symbols against that floor. This
 is static compatibility evidence, not a substitute for testing factory
@@ -130,7 +130,7 @@ Tell me your device and Android build, root manager, module and app versions, au
 
 ## Roadmap
 
-The Android 14/API 34 native rebuild is available as a 6.7.2-beta.5 Actions
+The Android 14/API 34 native rebuild is available as a 6.7.2-beta.6 Actions
 candidate. Live-device confirmation on Android 14 and 15 remains pending.
 
 Other ideas under consideration are script-level debugging tools for Live Programmable DSP, an optional SBC XQ Bluetooth audio-stack patch for compatible devices, and a Loudness Controller inspired by existing rootless JamesDSP implementations. These are not current features.

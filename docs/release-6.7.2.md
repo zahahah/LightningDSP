@@ -1,11 +1,12 @@
-# LightningDSP 6.7.2-beta.5
+# LightningDSP 6.7.2-beta.6
 
 This pre-release carries forward the work-profile, Fusion exclusion, SystemUI and late-load work from beta.2, and adds the Android 14/15 native compatibility rebuild, Android-specific app defaults, the Extra Post Gain fix and Reverb intensity control in the DSP library. It does not update the stable KernelSU feed.
 
 ### Changes
 
 #### Module and app package
-- Package the owner-signed root universal app **1.7.2/code 155** in module **6.7.2-beta.5/code 217**. The app source is pinned to the committed `zahahah/LightningDSP-App` revision recorded in `native-control/ldsp-candidate.json`.
+- Package the owner-signed root universal app **1.7.2/code 156** in module **6.7.2-beta.6/code 218**. The app source is pinned to the committed `zahahah/LightningDSP-App` revision recorded in `native-control/ldsp-candidate.json`.
+- Fix an app crash when binding the Reverb intensity slider: a literal `%` unit was being interpreted as an incomplete Java format conversion. The value is now formatted separately from its unit, with regression tests for percent and dB labels.
 - Keep the stable feed at **6.7.1/code 212**. This Actions candidate does not change the stable update channel.
 
 #### Work profiles and app controls
