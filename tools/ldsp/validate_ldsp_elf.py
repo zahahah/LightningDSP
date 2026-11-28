@@ -61,6 +61,23 @@ def defined_exports(text):
     return exports
 
 
+def verify_android_api_imports(text, maximum_api):
+    """Reject Binder NDK imports newer than the declared Android floor."""
+    imports = []
+    for line in text.splitlines():
+        fields = line.split()
+        if 'UND' not in fields:
+            continue
+        if 'AIBinder_Class_setTransactionCodeToFunctionNameMap' in line:
+            raise ValueError('Forbidden Android 16/API 36 Binder transaction-name import')
+        imports.extend(int(api) for api in re.findall(r'@LIBBINDER_NDK(\d+)', line))
+    too_new = sorted({api for api in imports if api > maximum_api})
+    if too_new:
+        raise ValueError('Binder NDK imports exceed Android API ' + str(maximum_api) +
+                         ': ' + ', '.join(f'LIBBINDER_NDK{api}' for api in too_new))
+    return max(imports, default=None)
+
+
 def verify_dynamic(text, symbols, allowed, driver):
     needed, sonames, nodelete = dynamic_info(text)
     if not needed or len(needed) != len(set(needed)):
@@ -117,6 +134,7 @@ def main():
         parser.error('source-commit must be a full SHA-1, not a branch or abbreviated commit')
     profile = json.loads(PROFILE.read_text())
     report = {'iteration': 6, 'profile': profile['profile'], 'controlProtocol': 3,
+              'minimumAndroidApi': profile['minimumAndroidApi'],
               'state': 'elf-validated-runtime-unverified',
               'source': {'commit': args.source_commit,
                          'aospManifestSha256': hashlib.sha256(args.manifest.read_bytes()).hexdigest()},
@@ -133,7 +151,9 @@ def main():
         load_fingerprint(data)
         dynamic = subprocess.check_output([args.readelf, '--dynamic', '--wide', str(path)], text=True)
         symbols = subprocess.check_output([args.readelf, '--dyn-syms', '--wide', str(path)], text=True)
+        max_binder_ndk_api = verify_android_api_imports(symbols, profile['minimumAndroidApi'])
         value = verify_dynamic(dynamic, symbols, profile[kind + 'AllowedNeeded'], kind == 'driver')
+        value['maximumBinderNdkImportApi'] = max_binder_ndk_api
         if read_artifact(path) != data:
             raise ValueError('Artifact changed during inspection: ' + path.name)
         value.update(sha256=hashlib.sha256(data).hexdigest(), sizeBytes=len(data), file=path.name)

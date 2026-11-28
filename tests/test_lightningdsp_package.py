@@ -15,6 +15,18 @@ import package_lightningdsp as package
 
 
 class LightningDSPPackageTests(unittest.TestCase):
+    def test_android_14_floor_rejects_api_36_binder_import(self):
+        self.assertEqual(34, package.elf_gate.verify_android_api_imports(
+            '1: 0000 0 FUNC GLOBAL DEFAULT UND AServiceManager_registerForServiceNotifications@LIBBINDER_NDK34 (2)',
+            34))
+        with self.assertRaisesRegex(ValueError, 'LIBBINDER_NDK36'):
+            package.elf_gate.verify_android_api_imports(
+                '1: 0000 0 FUNC GLOBAL DEFAULT UND AIBinder_new@LIBBINDER_NDK36 (2)', 34)
+        with self.assertRaisesRegex(ValueError, 'transaction-name import'):
+            package.elf_gate.verify_android_api_imports(
+                '1: 0000 0 FUNC GLOBAL DEFAULT UND AIBinder_Class_setTransactionCodeToFunctionNameMap@LIBBINDER_NDK36 (2)',
+                34)
+
     def test_rebrand_zip_is_deterministic_and_contains_only_the_current_identity(self):
         with tempfile.TemporaryDirectory() as tmp:
             outputs = [Path(tmp) / 'one.zip', Path(tmp) / 'two.zip']
@@ -89,7 +101,8 @@ class LightningDSPPackageTests(unittest.TestCase):
                 'does not yet establish that this separate timing case is fixed'):
             with self.subTest(detail=required_detail):
                 self.assertIn(required_detail, notes)
-        self.assertIn('audio driver and `ldspctl` helper are unchanged', notes)
+        self.assertIn('android 14/api 34', notes)
+        self.assertIn('live-device validation remains pending', notes)
 
     def test_kernelsu_catalog_metadata_points_to_public_module_docs(self):
         metadata = (ROOT / 'module.yaml').read_text()
@@ -119,11 +132,11 @@ class LightningDSPPackageTests(unittest.TestCase):
                          f'versionCode={package.APP_CODE}\n')
         self.assertIn(f'Installing LightningDSP {package.APP_VERSION} root universal app',
                       (ROOT / 'common/install.sh').read_text())
-        # App integration must not silently substitute the matched native pair.
-        self.assertEqual(manifest['artifacts']['driver']['sha256'],
-                         '5689d5bbb027f176c266095852826f1712c22d17c5955780a393089ac0cb84d9')
-        self.assertEqual(manifest['artifacts']['helper']['sha256'],
-                         '0e96f2e69e6e94395f77190b8a753eb056a778b4f73e09dc3617e7e80cee2880')
+        provenance = json.loads((ROOT / package.PROVENANCE).read_text())
+        # The package manifest must carry the exact pair approved by its build report.
+        for kind in ('driver', 'helper'):
+            self.assertEqual(manifest['artifacts'][kind]['sha256'],
+                             provenance['artifacts'][kind]['sha256'])
 
     def test_packager_rejects_inconsistent_app_source_provenance(self):
         original = json.loads((ROOT / package.CANDIDATE).read_text())
@@ -132,12 +145,16 @@ class LightningDSPPackageTests(unittest.TestCase):
                 root = Path(tmp)
                 (root / 'native-control').mkdir()
                 manifest = json.loads(json.dumps(original))
+                manifest['state'] = 'ready-for-package'
                 if field == 'appSource':
                     manifest['appSource']['commit'] = '0' * 40
                 else:
                     manifest['artifacts']['app']['sourceCommit'] = '0' * 40
                 (root / package.CANDIDATE).write_text(json.dumps(manifest))
-                (root / package.PROVENANCE).write_bytes((ROOT / package.PROVENANCE).read_bytes())
+                provenance = json.loads((ROOT / package.PROVENANCE).read_text())
+                provenance['source']['commit'] = manifest['nativeSource']['commit']
+                provenance['minimumAndroidApi'] = 34
+                (root / package.PROVENANCE).write_text(json.dumps(provenance))
                 with self.assertRaisesRegex(ValueError, 'app source/provenance pin mismatch'):
                     package.verify_candidate(root)
 

@@ -1,20 +1,21 @@
 {
-  "iteration": 8,
+  "iteration": 11,
   "state": "ready-for-package",
+  "minimumAndroidApi": 34,
   "wireProtocol": 3,
   "service": "ldsp.control",
   "descriptor": "lightning.dsp.ILightningDspControl",
   "profile": "dual-entry-effect-v4-legacy-arm64",
   "nativeSource": {
     "repository": "https://github.com/zahahah/LibLightningDSP-OSS",
-    "branch": "ldsp-rebrand",
-    "commit": "4971a4d6619c22c40ca341c659bd579eb1d8f06a"
+    "branch": "main",
+    "commit": "28f8ee6321a4c4c05625eb0373239a4acd0a4d10"
   },
   "appSource": {
     "repository": "https://github.com/zahahah/LightningDSP-App",
     "branch": "master",
-    "commit": "36a25273167abac06bfe516f94e1374d0788d90c",
-    "buildBaseCommit": "36a25273167abac06bfe516f94e1374d0788d90c",
+    "commit": "74fa64386ab2db9ad196f6aa8ecc371503fc94da",
+    "buildBaseCommit": "74fa64386ab2db9ad196f6aa8ecc371503fc94da",
     "builtFromWorkingTree": false,
     "buildNote": "Signed root universal APK built from the committed app source at appSource.commit.",
     "releaseNote": "This Actions candidate embeds the default root build; the app workflow also provides a signed libxposed API 102 variant."
@@ -22,26 +23,28 @@
   "artifacts": {
     "app": {
       "path": "common/files/LightningDSP.apk",
-      "sha256": "30867ee3901a956f956eef7aee184fe2fd0154f20e2963cf1241d1d7b2c3de7e",
-      "sizeBytes": 37707809,
+      "sha256": "94cf5ff7f3d4a66d0fb1edda6c6a5f593bf1ec64cec576c464cd84495c548ada",
+      "sizeBytes": 37728289,
       "packageId": "com.lightning.dsp",
       "versionName": "1.7.2",
-      "versionCode": 152,
+      "versionCode": 155,
       "variant": "root",
       "abi": "universal",
       "signatureVerified": true,
       "signerSha256": "c18c2d21eee51c357d9485c781be9bf201131c6fa94bab97b93c94b710c40357",
-      "sourceCommit": "36a25273167abac06bfe516f94e1374d0788d90c"
+      "sourceCommit": "74fa64386ab2db9ad196f6aa8ecc371503fc94da"
     },
     "driver": {
       "path": "common/files/dual-entry-arm64/lightningdsplib.so",
-      "sha256": "5689d5bbb027f176c266095852826f1712c22d17c5955780a393089ac0cb84d9",
-      "sizeBytes": 2252616
+      "sha256": "f7c6c6234d9277850210cb1e16e5ed93d1102245698bf222d2f95a07a7b83cf8",
+      "sizeBytes": 2252800,
+      "maximumBinderNdkImportApi": 34
     },
     "helper": {
       "path": "common/files/control/arm64-v8a/ldspctl",
-      "sha256": "0e96f2e69e6e94395f77190b8a753eb056a778b4f73e09dc3617e7e80cee2880",
-      "sizeBytes": 307136
+      "sha256": "c36ef76b04c9701be6014236bc12f8eb330ecf5bc0322fedcadb02ba1b3ffa95",
+      "sizeBytes": 307088,
+      "maximumBinderNdkImportApi": 31
     }
   },
   "notices": {
@@ -51,8 +54,8 @@
   },
   "buildProvenance": "native-control/ldsp-build-provenance.json",
   "notes": [
-    "This Actions candidate packages the signed root universal app 1.7.2/code 152 from 36a25273167abac06bfe516f94e1374d0788d90c, including the guarded Android 17/API 37 Fusion exclusion update, without changing any published release.",
-    "The ARM64 driver and ldspctl helper are unchanged from stable 6.7.1, including their Android 16/API 36 minimum. Native compatibility for earlier Android versions remains planned and is not part of this beta.",
-    "Work-profile routing, Samsung SystemUI panel reliability, SBC Bluetooth distortion in Fusion and late-mounted audio APEX behavior in temp-root remain under investigation before stable 6.7.2."
+    "This Actions candidate packages the signed root universal app 1.7.2/code 155 from app commit 74fa64386ab2db9ad196f6aa8ecc371503fc94da, with Global Mode as the fresh-install default on Android 14/15 and existing preferences preserved.",
+    "The ARM64 driver and ldspctl helper are rebuilt from LibLightningDSP-OSS commit 28f8ee6321a4c4c05625eb0373239a4acd0a4d10 for an API 34 floor. Reverb / Virtual Room now has an in-DSP 0\u2013100% intensity control (100% preserves the current preset output); Extra Post Gain supports the opt-in +/-30 dB range. Static checks do not replace Android 14/15 device testing.",
+    "SBC Bluetooth distortion in Fusion, Samsung SystemUI panel reliability and late-mounted audio APEX behavior in temp-root remain under investigation before stable 6.7.2."
   ]
 }

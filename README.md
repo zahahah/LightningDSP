@@ -42,12 +42,14 @@ It's a collection of tools, not a preset that automatically makes everything sou
 - **Session Mode** applies effects to individual audio sessions. Media session
   scanning helps find apps that do not announce their sessions.
 - **Fusion Mode** creates a virtual audio output and processes apps together.
-  Use the DSP power buttons in Volume Manager to leave an app without effects.
-  Fusion needs root, not Vector/LSPosed. The extra audio path can add latency.
+  It offers per-app effect control and may improve playback stability, but its
+  extra audio path can add latency. Use the DSP power buttons in Volume Manager
+  to leave an app without effects. Fusion needs root, not Vector/LSPosed.
 
-New root installations start with Fusion Mode,
-Volume Manager, app DSP buttons and media controls enabled. Your saved choices
-stay as they are. Global Mode cannot exclude one app from its shared effect;
+New root installations on Android 14/API 34 and Android 15/API 35 start with
+Global Mode. Newer Android versions start with Fusion Mode. Volume Manager,
+app DSP buttons and media controls are enabled by default. Saved choices stay
+as they are. Global Mode cannot exclude one app from its shared effect;
 per-app DSP buttons work in Session Mode and Fusion Mode.
 
 **Include system sounds** extends Session/Fusion coverage to eligible keyboard,
@@ -91,13 +93,14 @@ The module installs its library and effect configuration systemlessly. It does n
 
 ### Android version compatibility
 
-The ARM64 audio driver and `ldspctl` helper shipped in 6.7.1 use
-`AIBinder_Class_setTransactionCodeToFunctionNameMap`, a Binder NDK API
-available from Android 16/API 36. These native binaries fail to load on
-Android 15/API 35 and earlier. The 6.7.2 prerelease carries the same driver
-and helper. This is a native-binary compatibility limitation; files may be
-installed and mounted while the audio effect is still unavailable. A rebuild
-for older Android versions is planned but has not shipped.
+The 6.7.1 stable release and earlier 6.7.2 prereleases use ARM64 binaries that import a
+Binder NDK API introduced in Android 16/API 36. The 6.7.2-beta.5 Actions
+candidate rebuilds the driver and `ldspctl` helper for an Android 14/API 34
+minimum and checks their imported Binder NDK symbols against that floor. This
+is static compatibility evidence, not a substitute for testing factory
+discovery and audio processing on Android 14 and 15 devices. The stable
+release remains 6.7.1 until those checks and the other stable release gates
+are complete.
 
 The installer creates `/sdcard/LightningDSP/Presets` alongside the public effect examples. The app keeps its live preset library separately in its app-specific storage, normally `Android/data/com.lightning.dsp/files/Presets`. Use the app's preset import/export controls to move presets between locations.
 
@@ -127,7 +130,8 @@ Tell me your device and Android build, root manager, module and app versions, au
 
 ## Roadmap
 
-The next compatibility work is to rebuild the ARM64 audio driver and `ldspctl` helper without the Android 16/API 36-only Binder symbol, then validate them on Android 14/API 34. This work is planned and has not shipped.
+The Android 14/API 34 native rebuild is available as a 6.7.2-beta.5 Actions
+candidate. Live-device confirmation on Android 14 and 15 remains pending.
 
 Other ideas under consideration are script-level debugging tools for Live Programmable DSP, an optional SBC XQ Bluetooth audio-stack patch for compatible devices, and a Loudness Controller inspired by existing rootless JamesDSP implementations. These are not current features.
 

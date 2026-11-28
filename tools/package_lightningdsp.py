@@ -15,12 +15,12 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import package_6511_pixel_native_control_v3 as baseline
 from ldsp import validate_ldsp_elf as elf_gate
 
-VERSION = 'v6.7.2-beta.2'
-VERSION_CODE = 214
+VERSION = 'v6.7.2-beta.5'
+VERSION_CODE = 217
 APP_PACKAGE = 'com.lightning.dsp'
 APP_VERSION = '1.7.2'
-APP_CODE = 152
-APP_SOURCE_COMMIT = '36a25273167abac06bfe516f94e1374d0788d90c'
+APP_CODE = 155
+APP_SOURCE_COMMIT = '74fa64386ab2db9ad196f6aa8ecc371503fc94da'
 TRUSTED_APK_SIGNER = 'c18c2d21eee51c357d9485c781be9bf201131c6fa94bab97b93c94b710c40357'
 CANDIDATE = 'native-control/ldsp-candidate.json'
 PROVENANCE = 'native-control/ldsp-build-provenance.json'
@@ -86,14 +86,15 @@ def digest(path):
 def verify_candidate(root=ROOT, readelf=None):
     manifest = json.loads((root / CANDIDATE).read_text())
     provenance = json.loads((root / PROVENANCE).read_text())
-    if (manifest.get('iteration') != 8 or manifest.get('state') != 'ready-for-package' or
+    if (manifest.get('iteration') != 11 or manifest.get('state') != 'ready-for-package' or
             manifest.get('wireProtocol') != 3 or manifest.get('service') != 'ldsp.control' or
             manifest.get('descriptor') != 'lightning.dsp.ILightningDspControl' or
-            manifest.get('profile') != 'dual-entry-effect-v4-legacy-arm64'):
+            manifest.get('profile') != 'dual-entry-effect-v4-legacy-arm64' or
+            manifest.get('minimumAndroidApi') != 34):
         raise ValueError('Unexpected LightningDSP service/profile contract')
     source = manifest.get('nativeSource', {})
-    if (source.get('branch') != 'ldsp-rebrand' or
-            source.get('commit') != '4971a4d6619c22c40ca341c659bd579eb1d8f06a' or
+    if (source.get('branch') != 'main' or
+            source.get('commit') != '28f8ee6321a4c4c05625eb0373239a4acd0a4d10' or
             provenance.get('source', {}).get('commit') != source.get('commit')):
         raise ValueError('Native source/provenance pin mismatch')
     app_source = manifest.get('appSource', {})
@@ -106,6 +107,8 @@ def verify_candidate(root=ROOT, readelf=None):
         raise ValueError('Signed app source/provenance pin mismatch')
     if provenance.get('state') != 'elf-validated-runtime-unverified':
         raise ValueError('Native artifact has not passed static ELF validation')
+    if provenance.get('minimumAndroidApi') != 34:
+        raise ValueError('Native artifact provenance does not declare the Android 14/API 34 floor')
     notice = manifest.get('notices', {})
     notice_path = root / NOTICES
     if (notice.get('path') != NOTICES or not notice_path.is_file() or
@@ -136,11 +139,16 @@ def verify_candidate(root=ROOT, readelf=None):
         path = root / path_name
         dynamic = subprocess.check_output([readelf, '--dynamic', '--wide', str(path)], text=True)
         symbols = subprocess.check_output([readelf, '--dyn-syms', '--wide', str(path)], text=True)
+        maximum_binder_api = elf_gate.verify_android_api_imports(
+            symbols, profile['minimumAndroidApi'])
         actual = elf_gate.verify_dynamic(dynamic, symbols, profile[kind + 'AllowedNeeded'], kind == 'driver')
         artifact = provenance['artifacts'][kind]
+        packaged_artifact = manifest.get('artifacts', {}).get(kind, {})
         if (actual['direct_dt_needed'] != artifact.get('direct_dt_needed') or
                 actual['soname'] != artifact.get('soname') or
-                actual['nodelete'] != (kind == 'driver')):
+                actual['nodelete'] != (kind == 'driver') or
+                maximum_binder_api != artifact.get('maximumBinderNdkImportApi') or
+                maximum_binder_api != packaged_artifact.get('maximumBinderNdkImportApi')):
             raise ValueError('Actual ELF dynamic tags differ from the validated native report: ' + kind)
         fingerprint = elf_gate.load_fingerprint(path.read_bytes())
         if kind == 'driver' and fingerprint != provenance.get('elfEvidence', {}).get('embeddedCodeEvidence', {}).get('loadSegmentsSha256'):

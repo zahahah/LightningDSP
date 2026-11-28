@@ -3,6 +3,7 @@
   "state": "elf-validated-runtime-unverified",
   "profile": "dual-entry-effect-v4-legacy-arm64",
   "controlProtocol": 3,
+  "minimumAndroidApi": 34,
   "driverTarget": "lightningdsplib",
   "helperTarget": "ldspctl",
   "embeddedInterfaces": [

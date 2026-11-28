@@ -1,3 +1,11 @@
+### v6.7.2-beta.5 (pre-release)
+
+* Rebuild the ARM64 effect driver and `ldspctl` for an Android 14/API 34 minimum; statically reject Binder NDK imports newer than API 34. Device runtime validation on Android 14/15 remains pending.
+* Add a Reverb / Virtual Room intensity slider backed by the DSP library. It ranges from dry (0%) to the existing preset output (100%), with smooth changes that preserve the reverb tail.
+* Fix the opt-in Extra Post Gain path so values reach +/-30 dB in the DSP; normal range remains +/-15 dB and disabling expansion clamps saved values.
+* Default fresh root installs to Global Mode on Android 14/15 while preserving saved modes. Keep Fusion selectable and explain its per-app control, stability benefit and possible added delay.
+* Keep SBC Bluetooth distortion in Fusion, Samsung One UI SystemUI panel instability, and late APEX availability in temp-root under investigation before stable.
+
 ### v6.7.2-beta.2 (pre-release)
 
 * Include the owner-signed root universal app **1.7.2/code 152** in module **6.7.2-beta.2/code 214**. Enable work-profile DSP by default only when Android exposes an eligible profile; preserve saved user choices.
