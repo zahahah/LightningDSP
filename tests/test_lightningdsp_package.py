@@ -112,7 +112,7 @@ class LightningDSPPackageTests(unittest.TestCase):
 
     def test_integrated_app_metadata_matches_the_signed_release_build(self):
         manifest = json.loads((ROOT / package.CANDIDATE).read_text())
-        self.assertEqual(len(manifest['notes']), 3)
+        self.assertEqual(len(manifest['notes']), 4)
         self.assertFalse(any(any(token in note.lower() for token in
                                  ('beta ', 'module test', 'pstore', 'test 41'))
                              for note in manifest['notes']))

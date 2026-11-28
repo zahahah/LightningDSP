@@ -14,8 +14,8 @@
   "appSource": {
     "repository": "https://github.com/zahahah/LightningDSP-App",
     "branch": "master",
-    "commit": "34c716a99ff238134859cdd86934d320150d673a",
-    "buildBaseCommit": "34c716a99ff238134859cdd86934d320150d673a",
+    "commit": "61015f9549ac386134f1dae7c2caa3830e5daca2",
+    "buildBaseCommit": "61015f9549ac386134f1dae7c2caa3830e5daca2",
     "builtFromWorkingTree": false,
     "buildNote": "Signed root universal APK built from the committed app source at appSource.commit.",
     "releaseNote": "This Actions candidate embeds the default root build; the app workflow also provides a signed libxposed API 102 variant."
@@ -23,16 +23,16 @@
   "artifacts": {
     "app": {
       "path": "common/files/LightningDSP.apk",
-      "sha256": "d082eb19015ebc436f11e137b31aa50a2ed8a52c137e3e92c8fdd7115617ddaa",
+      "sha256": "a1800c80997d330016b42c0950d28613ce587f80e25e805e30bc39c9cf4c4b35",
       "sizeBytes": 37728289,
       "packageId": "com.lightning.dsp",
       "versionName": "1.7.2",
-      "versionCode": 156,
+      "versionCode": 158,
       "variant": "root",
       "abi": "universal",
       "signatureVerified": true,
       "signerSha256": "c18c2d21eee51c357d9485c781be9bf201131c6fa94bab97b93c94b710c40357",
-      "sourceCommit": "34c716a99ff238134859cdd86934d320150d673a"
+      "sourceCommit": "61015f9549ac386134f1dae7c2caa3830e5daca2"
     },
     "driver": {
       "path": "common/files/dual-entry-arm64/lightningdsplib.so",
@@ -54,7 +54,8 @@
   },
   "buildProvenance": "native-control/ldsp-build-provenance.json",
   "notes": [
-    "This Actions candidate packages signed root universal app 1.7.2/code 156 from app commit 34c716a99ff238134859cdd86934d320150d673a, with Global Mode as the fresh-install default on Android 14/15 and existing preferences preserved. This candidate also fixes an app crash caused by the Reverb intensity slider treating its literal percent unit as a format conversion.",
+    "This Actions candidate packages signed root universal app 1.7.2/code 158 from app commit 61015f9549ac386134f1dae7c2caa3830e5daca2, with Global Mode as the fresh-install default on Android 14/15 and existing preferences preserved. It also fixes an app crash caused by the Reverb intensity slider treating its literal percent unit as a format conversion.",
+    "The app avoids rebinding its Notification Listener component in Global and Fusion when Volume Manager media controls are disabled; Session Mode and explicitly enabled media controls retain session access. The SystemUI volume-panel hook now routes the first opted-in volume event to the LDSP replacement during reconnect and falls back to the stock callback if attachment fails.",
     "The ARM64 driver and ldspctl helper are rebuilt from LibLightningDSP-OSS commit 28f8ee6321a4c4c05625eb0373239a4acd0a4d10 for an API 34 floor. Reverb / Virtual Room now has an in-DSP 0–100% intensity control (100% preserves the current preset output); Extra Post Gain supports the opt-in +/-30 dB range. Static checks do not replace Android 14/15 device testing.",
     "SBC Bluetooth distortion in Fusion, Samsung SystemUI panel reliability and late-mounted audio APEX behavior in temp-root remain under investigation before stable 6.7.2."
   ]

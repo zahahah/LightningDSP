@@ -15,12 +15,12 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import package_6511_pixel_native_control_v3 as baseline
 from ldsp import validate_ldsp_elf as elf_gate
 
-VERSION = 'v6.7.2-beta.6'
-VERSION_CODE = 218
+VERSION = 'v6.7.2-beta.7'
+VERSION_CODE = 219
 APP_PACKAGE = 'com.lightning.dsp'
 APP_VERSION = '1.7.2'
-APP_CODE = 156
-APP_SOURCE_COMMIT = '34c716a99ff238134859cdd86934d320150d673a'
+APP_CODE = 158
+APP_SOURCE_COMMIT = '61015f9549ac386134f1dae7c2caa3830e5daca2'
 TRUSTED_APK_SIGNER = 'c18c2d21eee51c357d9485c781be9bf201131c6fa94bab97b93c94b710c40357'
 CANDIDATE = 'native-control/ldsp-candidate.json'
 PROVENANCE = 'native-control/ldsp-build-provenance.json'

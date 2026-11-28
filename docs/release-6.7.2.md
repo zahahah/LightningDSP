@@ -1,11 +1,11 @@
-# LightningDSP 6.7.2-beta.6
+# LightningDSP 6.7.2-beta.7
 
 This pre-release carries forward the work-profile, Fusion exclusion, SystemUI and late-load work from beta.2, and adds the Android 14/15 native compatibility rebuild, Android-specific app defaults, the Extra Post Gain fix and Reverb intensity control in the DSP library. It does not update the stable KernelSU feed.
 
 ### Changes
 
 #### Module and app package
-- Package the owner-signed root universal app **1.7.2/code 156** in module **6.7.2-beta.6/code 218**. The app source is pinned to the committed `zahahah/LightningDSP-App` revision recorded in `native-control/ldsp-candidate.json`.
+- Package the owner-signed root universal app **1.7.2/code 158** in module **6.7.2-beta.7/code 219**. The app source is pinned to the committed `zahahah/LightningDSP-App` revision recorded in `native-control/ldsp-candidate.json`.
 - Fix an app crash when binding the Reverb intensity slider: a literal `%` unit was being interpreted as an incomplete Java format conversion. The value is now formatted separately from its unit, with regression tests for percent and dB labels.
 - Keep the stable feed at **6.7.1/code 212**. This Actions candidate does not change the stable update channel.
 
@@ -21,6 +21,7 @@ This pre-release carries forward the work-profile, Fusion exclusion, SystemUI an
 #### SystemUI volume panel and late-load recovery
 - Carry forward the opt-in SystemUI replacement improvements for initialization, stock fallback until the LDSP surface is ready, centered/content-sized expansion, lock-screen transitions, and touch pass-through outside the visible panel. It still requires a compatible Vector/LSPosed hook; the stock panel remains the fallback.
 - Carry forward the narrowly scoped KernelSU recovery for the verified Samsung Exynos AIDL effects factory, including live factory, namespace and configuration checks and a verified firmware reload handler. It does not restart `audioserver` directly or relax SELinux.
+- Stop the unused Notification Listener component from being rebound in Global or Fusion when Volume Manager media controls are off. Keep it available for Session Mode and when media controls are enabled; this changes component availability, not the stored notification-listener permission.
 - The module package embeds the legacy-hook root APK. The app repository also provides a separate libxposed API 102 test candidate; these builds are alternatives with the same package and signing certificate.
 
 #### Android 14 and 15 native compatibility
