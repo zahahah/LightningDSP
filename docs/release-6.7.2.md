@@ -1,6 +1,6 @@
 # LightningDSP 6.7.2-beta.5
 
-This Actions-only candidate carries forward the work-profile, Fusion exclusion, SystemUI and late-load work from beta.2, and adds the Android 14/15 native compatibility rebuild, Android-specific app defaults, the Extra Post Gain fix and Reverb intensity control in the DSP library. It does not update the stable KernelSU feed or publish a GitHub release.
+This pre-release carries forward the work-profile, Fusion exclusion, SystemUI and late-load work from beta.2, and adds the Android 14/15 native compatibility rebuild, Android-specific app defaults, the Extra Post Gain fix and Reverb intensity control in the DSP library. It does not update the stable KernelSU feed.
 
 ### Changes
 
@@ -56,4 +56,4 @@ Static ELF and host-test results do not replace Android 14/15 device validation.
 - We are continuing work on the hooked SystemUI volume panel for Samsung One UI, where it can remain unreliable. It has been stable in testing on the project's Pixel 10 Pro XL, but that does not establish Samsung or device-wide compatibility.
 - We are investigating late-mounted audio APEX availability in temp-root environments. The guarded Exynos late-load path does not yet establish that this separate timing case is fixed.
 
-The Actions artifact is for testing. It does not replace stable 6.7.1, publish a prerelease, or advance the KernelSU update feed.
+This pre-release is for testing. It does not replace stable 6.7.1 or advance the KernelSU stable update feed.
