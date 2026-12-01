@@ -1,5 +1,5 @@
 {
-  "iteration": 12,
+  "iteration": 13,
   "state": "ready-for-package",
   "minimumAndroidApi": 34,
   "wireProtocol": 3,
@@ -8,36 +8,36 @@
   "profile": "dual-entry-effect-v4-legacy-arm64",
   "nativeSource": {
     "repository": "https://github.com/zahahah/LibLightningDSP-OSS",
-    "branch": "main",
-    "commit": "28f8ee6321a4c4c05625eb0373239a4acd0a4d10"
+    "branch": "native/api34-session-stability-20261130",
+    "commit": "e6acfc06cb87c547dd9e8e28baa771210c5a85f0"
   },
   "appSource": {
     "repository": "https://github.com/zahahah/LightningDSP-App",
     "branch": "master",
-    "commit": "61015f9549ac386134f1dae7c2caa3830e5daca2",
-    "buildBaseCommit": "61015f9549ac386134f1dae7c2caa3830e5daca2",
+    "commit": "84762406c373e4e2a54e72a80f8d1f64e801ba56",
+    "buildBaseCommit": "84762406c373e4e2a54e72a80f8d1f64e801ba56",
     "builtFromWorkingTree": false,
     "buildNote": "Signed root universal APK built from the committed app source at appSource.commit.",
-    "releaseNote": "This Actions candidate embeds the default root build; the app workflow also provides a signed libxposed API 102 variant."
+    "releaseNote": "This Actions candidate embeds the default root build; the app workflow also provides a separate libxposed API 102 test candidate."
   },
   "artifacts": {
     "app": {
       "path": "common/files/LightningDSP.apk",
-      "sha256": "a1800c80997d330016b42c0950d28613ce587f80e25e805e30bc39c9cf4c4b35",
-      "sizeBytes": 37728289,
+      "sha256": "b352a3626edef793b38793f1b80570be85fa856621da7ef57bb8395573f6500a",
+      "sizeBytes": 37744844,
       "packageId": "com.lightning.dsp",
       "versionName": "1.7.2",
-      "versionCode": 158,
+      "versionCode": 162,
       "variant": "root",
       "abi": "universal",
       "signatureVerified": true,
       "signerSha256": "c18c2d21eee51c357d9485c781be9bf201131c6fa94bab97b93c94b710c40357",
-      "sourceCommit": "61015f9549ac386134f1dae7c2caa3830e5daca2"
+      "sourceCommit": "84762406c373e4e2a54e72a80f8d1f64e801ba56"
     },
     "driver": {
       "path": "common/files/dual-entry-arm64/lightningdsplib.so",
-      "sha256": "f7c6c6234d9277850210cb1e16e5ed93d1102245698bf222d2f95a07a7b83cf8",
-      "sizeBytes": 2252800,
+      "sha256": "52c58139b6f4784fd13581e10fec9c62d34b95c8ca82d767d9dcc2dcdbcec295",
+      "sizeBytes": 2236392,
       "maximumBinderNdkImportApi": 34
     },
     "helper": {
@@ -49,14 +49,14 @@
   },
   "notices": {
     "path": "native-control/ldsp-NOTICES.txt",
-    "sha256": "50c2f46084106c9903bebb2b96805d91d817af4a6010dfbe04a1769c067bb591",
-    "sizeBytes": 298566
+    "sha256": "912981f93c86e1775213e312e6bc835752ff1bb63ca3bdcb2cc9b43477aace87",
+    "sizeBytes": 302096
   },
   "buildProvenance": "native-control/ldsp-build-provenance.json",
   "notes": [
-    "This Actions candidate packages signed root universal app 1.7.2/code 158 from app commit 61015f9549ac386134f1dae7c2caa3830e5daca2, with Global Mode as the fresh-install default on Android 14/15 and existing preferences preserved. It also fixes an app crash caused by the Reverb intensity slider treating its literal percent unit as a format conversion.",
-    "The app avoids rebinding its Notification Listener component in Global and Fusion when Volume Manager media controls are disabled; Session Mode and explicitly enabled media controls retain session access. The SystemUI volume-panel hook now routes the first opted-in volume event to the LDSP replacement during reconnect and falls back to the stock callback if attachment fails.",
-    "The ARM64 driver and ldspctl helper are rebuilt from LibLightningDSP-OSS commit 28f8ee6321a4c4c05625eb0373239a4acd0a4d10 for an API 34 floor. Reverb / Virtual Room now has an in-DSP 0–100% intensity control (100% preserves the current preset output); Extra Post Gain supports the opt-in +/-30 dB range. Static checks do not replace Android 14/15 device testing.",
-    "SBC Bluetooth distortion in Fusion, Samsung SystemUI panel reliability and late-mounted audio APEX behavior in temp-root remain under investigation before stable 6.7.2."
+    "Embeds the owner-signed root universal LightningDSP Manager 1.7.2 (versionCode 162) from app commit 84762406c373e4e2a54e72a80f8d1f64e801ba56. Global Mode is the fresh-install default on Android 14 and 15; saved processing choices remain unchanged.",
+    "Carries the work-profile routing and volume-manager improvements, the app-side Reverb intensity and Extra Post Gain controls, and the Session system-sound/FIR continuity fixes.",
+    "Rebuilt ARM64 driver and helper are pinned to LibLightningDSP-OSS commit e6acfc06cb87c547dd9e8e28baa771210c5a85f0 with an API 34 import floor. ASRC no-update/live-update parity tests report zero ring drops and underflows across 206 callbacks per case.",
+    "Host and static ELF checks passed, but Android 14/15 playback and HAL registration still need device validation. SBC Bluetooth, Samsung One UI panel reliability, and temp-root late APEX remain in progress."
   ]
 }

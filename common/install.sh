@@ -92,6 +92,22 @@ if [ -f "$MODPATH/native-control/ldsp-candidate.json" ]; then
     AIDL=true
     touch "$MODPATH/.AIDL"
     touch "$MODPATH/.DUAL_ENTRY"
+    rm -f "$MODPATH/.LEGACY_ONLY"
+    LEGACY_PROFILE=
+    if [ "$discovery" != aidl_observed ] && [ -f "$MODPATH/legacy-driver-select.sh" ]; then
+        LEGACY_PROFILE=$(sh "$MODPATH/legacy-driver-select.sh") || LEGACY_PROFILE=
+    fi
+    case "$LEGACY_PROFILE" in
+        legacy-armv7|legacy-arm64)
+            [ -f "$MODPATH/common/files/$LEGACY_PROFILE/lightningdsplib.so" ] ||
+                abort "! Selected legacy driver is missing."
+            AIDL=false
+            rm -f "$MODPATH/.AIDL" "$MODPATH/.DUAL_ENTRY"
+            printf '%s\n' "$LEGACY_PROFILE" >"$MODPATH/.LEGACY_ONLY"
+            printf 'SELECTED payload=%s factory_discovery=hidl_server_verified compatibility=unverified processing=unverified\n' \
+                "$LEGACY_PROFILE" >"$MODPATH/logs/install-transport.status"
+            ;;
+    esac
 fi
 if [ -f "$MODPATH/native-control/v5-candidate.json" ] && [ ! -f "$MODPATH/native-control/ldsp-candidate.json" ]; then
     case ",$(getprop ro.product.cpu.abilist64)," in
@@ -115,7 +131,17 @@ fi
 ui_print " "
 ui_print "- Lib bit detection -"
 
-if [ "$AIDL" = "true" ]; then
+if [ -n "${LEGACY_PROFILE:-}" ]; then
+    QARCH="$LEGACY_PROFILE"
+    ui_print "   Installing verified HIDL host legacy driver: $QARCH"
+    if [ "$QARCH" = legacy-armv7 ]; then
+        cp_ch "$MODPATH/common/files/$QARCH/lightningdsplib.so" "$MODPATH/system/lib/soundfx/lightningdsplib.so"
+        # Keep the independent ARM64 payload available to 64-bit hosts.
+        cp_ch "$MODPATH/common/files/dual-entry-arm64/lightningdsplib.so" "$MODPATH/system/lib64/soundfx/lightningdsplib.so"
+    else
+        cp_ch "$MODPATH/common/files/$QARCH/lightningdsplib.so" "$MODPATH/system/lib64/soundfx/lightningdsplib.so"
+    fi
+elif [ "$AIDL" = "true" ]; then
 	QARCH="dual-entry-arm64"
 	if [ -f "$MODPATH/native-control/ldsp-candidate.json" ]; then
 		ui_print "   Installing one ARM64 dual-entry AIDL/legacy driver"
@@ -160,7 +186,7 @@ else
 fi
 
 # The dual-entry candidate is ELF64. Do not duplicate it into the 32-bit library tree.
-if [ "$QARCH" != dual-entry-arm64 ]; then
+if [ "$QARCH" != dual-entry-arm64 ] && [ "$QARCH" != legacy-arm64 ] && [ "$QARCH" != legacy-armv7 ]; then
     cp_ch "$MODPATH/common/files/$QARCH/lightningdsplib.so" "$MODPATH/system/lib/soundfx/lightningdsplib.so"
 fi
 
@@ -181,7 +207,7 @@ touch "$MODPATH/.apkpbone"
 ui_print " "
 ui_print "   Patching existing audio_effects files..."
 CONFIG_LIBDIR=lib
-[ "$QARCH" != dual-entry-arm64 ] || CONFIG_LIBDIR=lib64
+case "$QARCH" in dual-entry-arm64|legacy-arm64) CONFIG_LIBDIR=lib64 ;; esac
 PARTITIONS="/system /vendor $PARTITIONS"
 # shellcheck disable=SC2086
 CFGS="$(find $PARTITIONS -type f -name "*audio_effects*.conf" -o -name "*audio_effects*.xml")"

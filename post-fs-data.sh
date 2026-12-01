@@ -43,6 +43,10 @@ fi
 # missing dependency. Separate Effect V3/V4 builds are not interchangeable.
 
 ABI_STATUS=validated
+if [ -f "$MODPATH/.LEGACY_ONLY" ] && [ "${KSU_LATE_LOAD:-0}" = 1 ]; then
+    printf 'BLOCKED reason=legacy_profile_requires_normal_boot restart=not_requested\n' >"$STATUS"
+    exit 0
+fi
 
 late_block() {
 	printf 'BLOCKED reason=%s\n' "$1" >"$STATUS"
@@ -52,7 +56,7 @@ late_block() {
 
 # The normal boot path uses the same strict ABI validation as late-load.
 # Validate before preparing the config that makes the replacement discoverable.
-if [ "${KSU_LATE_LOAD:-0}" != 1 ] && [ -f "$NATIVE_CONTROL_PROVENANCE" ]; then
+if [ "${KSU_LATE_LOAD:-0}" != 1 ] && [ -f "$NATIVE_CONTROL_PROVENANCE" ] && [ ! -f "$MODPATH/.LEGACY_ONLY" ]; then
 	AIDL=true
 	. "$MODPATH/patch.sh" >"$LOGDIR/native-control-dependency-check.log" 2>&1 || \
 		late_block native_control_dependency_mismatch

@@ -93,6 +93,10 @@ class LightningDSPPackageTests(unittest.TestCase):
                        if line.strip().startswith('dist/LightningDSP-'))
         self.assertTrue(fnmatch(f'dist/LightningDSP-{package.VERSION}.zip', pattern))
 
+    def test_installer_minimum_api_matches_native_payload_floor(self):
+        customize = (ROOT / 'customize.sh').read_text()
+        self.assertIn('\nMINAPI=34\n', customize)
+
     def test_prerelease_notes_keep_unresolved_stable_gates_explicit(self):
         notes = (ROOT / 'docs/release-6.7.2.md').read_text().lower()
         for required_detail in (

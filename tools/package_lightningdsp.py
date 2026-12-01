@@ -15,12 +15,12 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import package_6511_pixel_native_control_v3 as baseline
 from ldsp import validate_ldsp_elf as elf_gate
 
-VERSION = 'v6.7.2-beta.7'
-VERSION_CODE = 219
+VERSION = 'v6.7.2-beta.9'
+VERSION_CODE = 221
 APP_PACKAGE = 'com.lightning.dsp'
 APP_VERSION = '1.7.2'
-APP_CODE = 158
-APP_SOURCE_COMMIT = '61015f9549ac386134f1dae7c2caa3830e5daca2'
+APP_CODE = 162
+APP_SOURCE_COMMIT = '84762406c373e4e2a54e72a80f8d1f64e801ba56'
 TRUSTED_APK_SIGNER = 'c18c2d21eee51c357d9485c781be9bf201131c6fa94bab97b93c94b710c40357'
 CANDIDATE = 'native-control/ldsp-candidate.json'
 PROVENANCE = 'native-control/ldsp-build-provenance.json'
@@ -28,6 +28,54 @@ NOTICES = 'native-control/ldsp-NOTICES.txt'
 DRIVER = 'common/files/dual-entry-arm64/lightningdsplib.so'
 HELPER = 'common/files/control/arm64-v8a/ldspctl'
 APP = 'common/files/LightningDSP.apk'
+LEGACY_MANIFEST = 'native-control/legacy-candidate.json'
+LEGACY_DRIVERS = {
+    'armv7': 'common/files/legacy-armv7/lightningdsplib.so',
+    'arm64': 'common/files/legacy-arm64/lightningdsplib.so',
+}
+LEGACY_ALLOWED_NEEDED = {'libc.so', 'libm.so', 'libdl.so', 'liblog.so'}
+
+
+def verify_legacy_candidate(root, readelf):
+    manifest_path = root / LEGACY_MANIFEST
+    present = [root / path for path in LEGACY_DRIVERS.values()]
+    if not manifest_path.exists():
+        if any(path.exists() for path in present) or (root / 'native-control/legacy-arm64-opt-in').exists():
+            raise ValueError('Legacy payload requires validated provenance')
+        return
+    manifest = json.loads(manifest_path.read_text())
+    if (manifest.get('state') != 'elf-validated-runtime-unverified' or
+            manifest.get('minimumAndroidApi') != 34 or
+            not re.fullmatch(r'[0-9a-f]{40}', manifest.get('sourceCommit', '')) or
+            set(manifest.get('artifacts', {})) != set(LEGACY_DRIVERS)):
+        raise ValueError('Unexpected legacy provenance contract')
+    opt_in = root / 'native-control/legacy-arm64-opt-in'
+    if opt_in.exists() and (not opt_in.is_file() or opt_in.stat().st_size != 0):
+        raise ValueError('Legacy ARM64 opt-in marker must be an empty file')
+    for abi, path_name in LEGACY_DRIVERS.items():
+        path = root / path_name
+        item = manifest['artifacts'][abi]
+        if (not path.is_file() or item.get('path') != path_name or
+                item.get('sha256') != digest(path) or item.get('sizeBytes') != path.stat().st_size):
+            raise ValueError('Legacy artifact hash/path mismatch: ' + abi)
+        header = path.read_bytes()[:20]
+        expected = (1, b'\x28\x00') if abi == 'armv7' else (2, b'\xb7\x00')
+        if (len(header) != 20 or header[:4] != b'\x7fELF' or
+                header[4] != expected[0] or header[5] != 1 or
+                header[16:18] != b'\x03\x00' or header[18:20] != expected[1]):
+            raise ValueError('Legacy artifact ELF ABI mismatch: ' + abi)
+        dynamic = subprocess.check_output([readelf, '--dynamic', '--wide', str(path)], text=True)
+        symbols = subprocess.check_output([readelf, '--dyn-syms', '--wide', str(path)], text=True)
+        needed, sonames, nodelete = elf_gate.dynamic_info(dynamic)
+        if (not needed or len(needed) != len(set(needed)) or
+                not set(needed) <= LEGACY_ALLOWED_NEEDED or 'libc.so' not in needed or
+                sonames != ['lightningdsplib.so'] or
+                elf_gate.defined_exports(symbols) != {'AELI': 'OBJECT'}):
+            raise ValueError('Legacy artifact dependencies/exports mismatch: ' + abi)
+        if (needed != item.get('direct_dt_needed') or
+                sonames != item.get('soname') or nodelete != item.get('nodelete')):
+            raise ValueError('Legacy ELF evidence mismatch: ' + abi)
+
 
 
 def android_tool(name):
@@ -86,15 +134,15 @@ def digest(path):
 def verify_candidate(root=ROOT, readelf=None):
     manifest = json.loads((root / CANDIDATE).read_text())
     provenance = json.loads((root / PROVENANCE).read_text())
-    if (manifest.get('iteration') != 12 or manifest.get('state') != 'ready-for-package' or
+    if (manifest.get('iteration') != 13 or manifest.get('state') != 'ready-for-package' or
             manifest.get('wireProtocol') != 3 or manifest.get('service') != 'ldsp.control' or
             manifest.get('descriptor') != 'lightning.dsp.ILightningDspControl' or
             manifest.get('profile') != 'dual-entry-effect-v4-legacy-arm64' or
             manifest.get('minimumAndroidApi') != 34):
         raise ValueError('Unexpected LightningDSP service/profile contract')
     source = manifest.get('nativeSource', {})
-    if (source.get('branch') != 'main' or
-            source.get('commit') != '28f8ee6321a4c4c05625eb0373239a4acd0a4d10' or
+    if (source.get('branch') != 'native/api34-session-stability-20261130' or
+            source.get('commit') != 'e6acfc06cb87c547dd9e8e28baa771210c5a85f0' or
             provenance.get('source', {}).get('commit') != source.get('commit')):
         raise ValueError('Native source/provenance pin mismatch')
     app_source = manifest.get('appSource', {})
@@ -153,6 +201,7 @@ def verify_candidate(root=ROOT, readelf=None):
         fingerprint = elf_gate.load_fingerprint(path.read_bytes())
         if kind == 'driver' and fingerprint != provenance.get('elfEvidence', {}).get('embeddedCodeEvidence', {}).get('loadSegmentsSha256'):
             raise ValueError('Driver load segments differ from inspected embedded-code evidence')
+    verify_legacy_candidate(root, readelf)
     if (root / 'common/files/LightningDSP.apk.meta').read_text() != f'versionCode={APP_CODE}\n':
         raise ValueError('Module APK metadata sidecar mismatch')
     props = (root / 'module.prop').read_text()
@@ -162,7 +211,7 @@ def verify_candidate(root=ROOT, readelf=None):
     return manifest
 
 
-def payloads():
+def payloads(root=ROOT):
     modes = dict(baseline.PAYLOADS)
     result = {}
     rename = {
@@ -211,6 +260,12 @@ def payloads():
         result.pop(stale, None)
     result[APP] = 0o100644
     result['common/files/LightningDSP.apk.meta'] = 0o100644
+    if (root / LEGACY_MANIFEST).exists():
+        result[LEGACY_MANIFEST] = 0o100644
+        result['legacy-driver-select.sh'] = 0o100755
+        result.update({path: 0o100644 for path in LEGACY_DRIVERS.values()})
+        if (root / 'native-control/legacy-arm64-opt-in').exists():
+            result['native-control/legacy-arm64-opt-in'] = 0o100644
     return result
 
 
@@ -230,7 +285,7 @@ def build(output, root=ROOT):
     branch = subprocess.check_output(['git', 'branch', '--show-current'], cwd=root, text=True).strip()
     verify_distribution_branch(branch, manifest)
     output.parent.mkdir(parents=True, exist_ok=True)
-    entries = payloads()
+    entries = payloads(root)
     with ZipFile(output, 'w', compression=ZIP_STORED) as archive:
         for name, mode in sorted(entries.items()):
             path = root / name
@@ -242,6 +297,8 @@ def build(output, root=ROOT):
             archive.writestr(info, path.read_bytes())
     archive_hash = digest(output)
     output.with_suffix('.zip.sha256').write_text(f'{archive_hash}  {output.name}\n')
+    if LEGACY_MANIFEST in entries:
+        manifest = dict(manifest, legacyDrivers=json.loads((root / LEGACY_MANIFEST).read_text()))
     output.with_suffix('.zip.json').write_text(json.dumps(manifest, indent=2) + '\n')
     return archive_hash
 

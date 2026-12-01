@@ -1,13 +1,13 @@
 {
-  "iteration": 11,
+  "iteration": 12,
   "profile": "dual-entry-effect-v4-legacy-arm64",
   "controlProtocol": 3,
   "minimumAndroidApi": 34,
   "state": "elf-validated-runtime-unverified",
   "source": {
     "repository": "https://github.com/zahahah/LibLightningDSP-OSS",
-    "branch": "main",
-    "commit": "28f8ee6321a4c4c05625eb0373239a4acd0a4d10",
+    "branch": "native/api34-session-stability-20261130",
+    "commit": "e6acfc06cb87c547dd9e8e28baa771210c5a85f0",
     "aospManifestSha256": "bf899d1468b31536794c54d4ef680102a7eb8a162af84daf6879a63bab79d131"
   },
   "build": {
@@ -16,26 +16,40 @@
     "mode": "Soong incremental-analysis disabled; verified canonical graph reused; fresh Ninja outputs; -j2",
     "memoryLimitGiB": 24,
     "swapLimitBytes": 0,
-    "minimumHostMemAvailableKiB": 16887104,
-    "maximumObservedCgroupBytes": 15429382144,
+    "minimumHostMemAvailableKiB": 19665144,
+    "maximumObservedCgroupBytes": 11790491648,
     "manifestTag": "android-17.0.0_r1",
     "targets": [
       "lightningdsplib",
       "ldspctl",
       "10 Soong host regression targets"
     ],
-    "targetBuildResult": "PASS; exit 0; no OOM",
-    "sourceHostSuite": "PASS; full script on macOS/Clang at exact source commit",
-    "soongHostRegressionTests": "9 PASS; 1 expected skip (ldsp_kernel_binder_test exit 77: dedicated Binder prerequisites unavailable)",
-    "elfValidation": "PASS; no Binder NDK imports newer than API 34, including weak imports; stripped/unstripped load segments matched",
+    "targetBuildResult": "PASS; exit 0; 54 Ninja steps; no OOM",
+    "sourceHostSuite": "PASS; strict, fast and ASan/UBSan suites at the exact source commit",
+    "soongHostRegressionTests": "9 PASS; 1 expected environmental skip (ldsp_kernel_binder_test exit 77: dedicated Binder prerequisites unavailable)",
+    "elfValidation": "PASS; driver/helper have no Binder NDK imports newer than API 34; stripped/unstripped driver load segments match",
     "deviceValidation": "NOT RUN",
-    "reportSha256": "810fe13cee37ae1f3731b8c134f096fcccd638e52ac644cc09943606f981d1aa"
+    "reportSha256": "61d5285c059f0934f4df86225779c6a1d6c8c60e9bab6235507b56510b7ef3e3",
+    "buildBundle": {
+      "repository": "https://github.com/zahahah/LibLightningDSP-Builds",
+      "branch": "native/api34-session-stability-e6acfc0",
+      "commit": "fcdf3e279b29e25a150bda93f55fcdf70a12a890",
+      "path": "FusionMode/api34-session-stability-e6acfc0",
+      "manifestSha256": "d8b0677c47d9bcc2c340012f44028537912c549d54599d2cd3f257e61af08e1a",
+      "payloadFileCount": 70,
+      "manifestVerified": true
+    },
+    "sourceHostWarnings": [
+      "Existing unused expression warning at FFTConvolver.c:1125.",
+      "Existing struct-visibility warning at ldsp_header.h:468.",
+      "The non-finite-value fixture emits an expected warning under -Ofast."
+    ]
   },
   "artifacts": {
     "driver": {
       "file": "lightningdsplib.so",
-      "sha256": "f7c6c6234d9277850210cb1e16e5ed93d1102245698bf222d2f95a07a7b83cf8",
-      "sizeBytes": 2252800,
+      "sha256": "52c58139b6f4784fd13581e10fec9c62d34b95c8ca82d767d9dcc2dcdbcec295",
+      "sizeBytes": 2236392,
       "direct_dt_needed": [
         "libbinder_ndk.so",
         "libbase.so",
@@ -75,7 +89,7 @@
     "minimumAndroidApi": 34,
     "state": "elf-validated-runtime-unverified",
     "source": {
-      "commit": "28f8ee6321a4c4c05625eb0373239a4acd0a4d10",
+      "commit": "e6acfc06cb87c547dd9e8e28baa771210c5a85f0",
       "aospManifestSha256": "bf899d1468b31536794c54d4ef680102a7eb8a162af84daf6879a63bab79d131"
     },
     "artifacts": {
@@ -95,8 +109,8 @@
         ],
         "nodelete": true,
         "maximumBinderNdkImportApi": 34,
-        "sha256": "f7c6c6234d9277850210cb1e16e5ed93d1102245698bf222d2f95a07a7b83cf8",
-        "sizeBytes": 2252800,
+        "sha256": "52c58139b6f4784fd13581e10fec9c62d34b95c8ca82d767d9dcc2dcdbcec295",
+        "sizeBytes": 2236392,
         "file": "lightningdsplib.so"
       },
       "helper": {
@@ -117,18 +131,20 @@
     },
     "embeddedCodeEvidence": {
       "definedSymbolsVerified": true,
-      "loadSegmentsSha256": "f9893ff8f0a77dc6b77c5634f574183197d88d3dfbf5fab80e0808fee5621eda",
-      "unstrippedSha256": "2fbb16a6822a6ef1b681ed49f3d4344f9ccc7d793ef0adec721e41ca8dd6d435"
+      "loadSegmentsSha256": "00e18bb53ef4f817f5160b16f5789d22f78087661dfb6b5a014ea94773872aeb",
+      "unstrippedSha256": "1668e4d7e51bc6dcafa62ba377c85b31fa884edf08d5861a1267e74282013299"
     }
   },
   "hostTests": {
-    "portable": "22 PASS",
-    "sourceSuite": "PASS",
+    "portable": "PASS; strict, fast and ASan/UBSan native suites",
+    "sourceSuite": "PASS; exact source commit e6acfc06cb87c547dd9e8e28baa771210c5a85f0",
     "soongTargetsPassed": 9,
-    "soongBinderTest": "SKIP (exit 77; isolated host lacks dedicated Binder prerequisites)"
+    "soongBinderTest": "SKIP (exit 77; isolated host lacks dedicated Binder prerequisites)",
+    "asrcParity": "PASS; no-update ratio 4.19244e-15, live-update ratio 4.69036e-15; 206 callbacks each; 0 ring drops and 0 underflows"
   },
   "limitations": [
-    "No Android 14/15/16 device playback or HAL registration validated by this host build",
-    "Unstripped driver is for audit, not module payload"
+    "No Android 14/15 device playback or HAL registration was validated by this host build.",
+    "The artifacts were built with Android 17/AIDL V4-V5 sources and API 34-compatible Binder NDK imports; this is not proof of OEM runtime compatibility.",
+    "The unstripped driver is for audit only and is not part of the module payload."
   ]
 }

@@ -46,7 +46,7 @@ if [ "${KSU_LATE_LOAD:-0}" = 1 ] || [ "$LATE_LOAD_READY_THIS_BOOT" = true ] || \
 	[ -f "$MODPATH/.late-load-reload-experimental" ]; then
 	mkdir -p "$MODPATH/logs"
 	start_lightningdsp_app_installer
-	if { [ "${KSU_LATE_LOAD:-0}" = 1 ] || [ "$LATE_LOAD_READY_THIS_BOOT" = true ]; } && \
+	if [ ! -f "$MODPATH/.LEGACY_ONLY" ] && { [ "${KSU_LATE_LOAD:-0}" = 1 ] || [ "$LATE_LOAD_READY_THIS_BOOT" = true ]; } && \
 		[ -x "$MODPATH/audio-hal-recovery.sh" ]; then
 		(
 			"${LDSP_SLEEP_BIN:-/system/bin/sleep}" 10
@@ -155,7 +155,8 @@ mount_apex(){
 }
 
 mount_vendor
-mount_apex
+# Legacy-only drivers belong to the vendor HIDL host, not an AIDL APEX.
+[ -f "$MODPATH/.LEGACY_ONLY" ] || mount_apex
 
 # mounting audio_effects IF it's not already mounted and it's seeking for mounted lib before doing any action
 AUD=$(find $MODPATH/system $MOD_VENDOR $MOD_ODM -type f -name "*audio_effects*.conf" -o -name "*audio_effects*.xml")

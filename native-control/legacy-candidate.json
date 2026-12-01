@@ -1,0 +1,37 @@
+{
+  "state": "elf-validated-runtime-unverified",
+  "minimumAndroidApi": 34,
+  "sourceCommit": "f33dab4c79a02eba340c623b091ee777082d3194",
+  "artifacts": {
+    "armv7": {
+      "path": "common/files/legacy-armv7/lightningdsplib.so",
+      "sha256": "9725f1c6b7bbe3ee66bbd728dbe285577d1b0fa551a52881c77420873f807541",
+      "sizeBytes": 1163392,
+      "direct_dt_needed": [
+        "liblog.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "soname": [
+        "lightningdsplib.so"
+      ],
+      "nodelete": false
+    },
+    "arm64": {
+      "path": "common/files/legacy-arm64/lightningdsplib.so",
+      "sha256": "69fc4b02571d34a6dbc2aaae0b55178b74844e8072892db9d095aa64d1525ae4",
+      "sizeBytes": 1306664,
+      "direct_dt_needed": [
+        "liblog.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "soname": [
+        "lightningdsplib.so"
+      ],
+      "nodelete": false
+    }
+  }
+}
