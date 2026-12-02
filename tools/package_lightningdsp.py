@@ -19,8 +19,8 @@ VERSION = 'v6.7.2-beta.9'
 VERSION_CODE = 221
 APP_PACKAGE = 'com.lightning.dsp'
 APP_VERSION = '1.7.2'
-APP_CODE = 162
-APP_SOURCE_COMMIT = '84762406c373e4e2a54e72a80f8d1f64e801ba56'
+APP_CODE = 163
+APP_SOURCE_COMMIT = '20dcd3da474aabc7a4f1c1c31f636a7a2cee695a'
 TRUSTED_APK_SIGNER = 'c18c2d21eee51c357d9485c781be9bf201131c6fa94bab97b93c94b710c40357'
 CANDIDATE = 'native-control/ldsp-candidate.json'
 PROVENANCE = 'native-control/ldsp-build-provenance.json'
@@ -151,7 +151,7 @@ def verify_candidate(root=ROOT, readelf=None):
             app_source.get('buildBaseCommit') != APP_SOURCE_COMMIT or
             app_source.get('builtFromWorkingTree') is not False or
             app_artifact.get('sourceCommit') != APP_SOURCE_COMMIT or
-            app_source.get('buildNote') != 'Signed root universal APK built from the committed app source at appSource.commit.'):
+            app_source.get('buildNote') != 'Signed root universal legacy-Xposed compatibility APK built from the committed app source at appSource.commit.'):
         raise ValueError('Signed app source/provenance pin mismatch')
     if provenance.get('state') != 'elf-validated-runtime-unverified':
         raise ValueError('Native artifact has not passed static ELF validation')
@@ -233,8 +233,6 @@ def payloads(root=ROOT):
             new = rename.get(old, old)
         result[new] = mode
     extra = {
-        'TEMP-ROOT-RELOAD.md': 0o100644,
-        'SAMSUNG-RECOVERY.md': 0o100644,
         'LIGHTNINGDSP-CONTROL.md': 0o100644,
         'effect-host.sh': 0o100755,
         'audio-hal-recovery.sh': 0o100755,

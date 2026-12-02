@@ -14,25 +14,25 @@
   "appSource": {
     "repository": "https://github.com/zahahah/LightningDSP-App",
     "branch": "master",
-    "commit": "84762406c373e4e2a54e72a80f8d1f64e801ba56",
-    "buildBaseCommit": "84762406c373e4e2a54e72a80f8d1f64e801ba56",
+    "commit": "20dcd3da474aabc7a4f1c1c31f636a7a2cee695a",
+    "buildBaseCommit": "20dcd3da474aabc7a4f1c1c31f636a7a2cee695a",
     "builtFromWorkingTree": false,
-    "buildNote": "Signed root universal APK built from the committed app source at appSource.commit.",
-    "releaseNote": "This Actions candidate embeds the default root build; the app workflow also provides a separate libxposed API 102 test candidate."
+    "buildNote": "Signed root universal legacy-Xposed compatibility APK built from the committed app source at appSource.commit.",
+    "releaseNote": "Beta 9 makes Session the new-install default, keeps DSP and compatible media controls enabled by default, and enables SystemUI panel replacement only after live hook readiness when no choice was saved."
   },
   "artifacts": {
     "app": {
       "path": "common/files/LightningDSP.apk",
-      "sha256": "b352a3626edef793b38793f1b80570be85fa856621da7ef57bb8395573f6500a",
-      "sizeBytes": 37744844,
+      "sha256": "a1ae3bd883fa8f1c41ff0559dfd1393210a67564302c714829b63712e80f5630",
+      "sizeBytes": 37744673,
       "packageId": "com.lightning.dsp",
       "versionName": "1.7.2",
-      "versionCode": 162,
+      "versionCode": 163,
       "variant": "root",
       "abi": "universal",
       "signatureVerified": true,
       "signerSha256": "c18c2d21eee51c357d9485c781be9bf201131c6fa94bab97b93c94b710c40357",
-      "sourceCommit": "84762406c373e4e2a54e72a80f8d1f64e801ba56"
+      "sourceCommit": "20dcd3da474aabc7a4f1c1c31f636a7a2cee695a"
     },
     "driver": {
       "path": "common/files/dual-entry-arm64/lightningdsplib.so",
@@ -54,9 +54,9 @@
   },
   "buildProvenance": "native-control/ldsp-build-provenance.json",
   "notes": [
-    "Embeds the owner-signed root universal LightningDSP Manager 1.7.2 (versionCode 162) from app commit 84762406c373e4e2a54e72a80f8d1f64e801ba56. Global Mode is the fresh-install default on Android 14 and 15; saved processing choices remain unchanged.",
-    "Carries the work-profile routing and volume-manager improvements, the app-side Reverb intensity and Extra Post Gain controls, and the Session system-sound/FIR continuity fixes.",
-    "Rebuilt ARM64 driver and helper are pinned to LibLightningDSP-OSS commit e6acfc06cb87c547dd9e8e28baa771210c5a85f0 with an API 34 import floor. ASRC no-update/live-update parity tests report zero ring drops and underflows across 206 callbacks per case.",
-    "Host and static ELF checks passed, but Android 14/15 playback and HAL registration still need device validation. SBC Bluetooth, Samsung One UI panel reliability, and temp-root late APEX remain in progress."
+    "Embeds the owner-signed root universal LightningDSP Manager 1.7.2/code 163 from app commit 20dcd3da474aabc7a4f1c1c31f636a7a2cee695a. The module uses the legacy Xposed compatibility APK; the standalone app pre-release also includes the libxposed API 102 build.",
+    "New root installs start in Session Mode with app DSP power controls and compatible media controls enabled by default; Include system sounds stays off. Saved preferences are preserved. The package also carries work-profile controls, conditional SystemUI panel defaulting, Session short-sound handling, Fusion media-key/routing improvements, +/-30 dB Extra Post Gain and DSP-backed Reverb intensity.",
+    "The ARM64 dual-entry driver and ldspctl are pinned to LibLightningDSP-OSS commit e6acfc06cb87c547dd9e8e28baa771210c5a85f0 with an Android 14/API 34 import floor. Optional AELI drivers for ARMv7 and ARM64 are selected only for compatible HIDL hosts. Android 15 operation has been confirmed on one device; live-device validation remains pending beyond that limited matrix.",
+    "SBC Bluetooth distortion, Samsung One UI SystemUI panel reliability and late-mounted audio APEX in temp-root environments remain in progress."
   ]
 }

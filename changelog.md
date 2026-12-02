@@ -44,7 +44,6 @@
 * Group Audio Processing settings, add a theme-aware vector shortcut, fix per-app DSP button visibility and simplify persistent status notifications.
 * Default new root installs to Fusion, Volume Manager, per-app DSP and media controls without replacing saved choices. Add main-branch signed universal APK and verified module Actions artifacts.
 * Package app 1.7.1-beta-5/code 143 with module code 210. Stable update feed remains on the existing stable release; no automatic new release publication.
-* See docs/fusion-mode-beta-5.md for scope, verification and remaining runtime limitations.
 
 ### v6.7.1-beta-4
 
@@ -208,8 +207,8 @@
   and use each AudioEffect endpoint while multiple contexts are managed.
 * Preserve beta-3 profile/preset reconciliation and reuse the driver/helper.
 * Experimental and device-unverified. The framework STOPPING/orphan transition
-  window has not been proven free of overlapping processing. See
-  docs/all-mixers-test.md before testing. No stable or prerelease is published.
+  window has not been proven free of overlapping processing. No stable or
+  prerelease is published.
 
 ### v6.7.1-beta-3 (device profiles and preset state isolation)
 
@@ -448,9 +447,8 @@
   preservation and idempotence coverage.
 * Keep the v5 driver, matching helper and signed app unchanged. No app reinstall
   or native rebuild is needed.
-* Follow-up: the Samsung temp-root collaborator reports test2 works. Record the
-  exact configuration and evidence limits in `SAMSUNG-RECOVERY.md`; fresh native
-  probe/frame telemetry was not supplied with that report.
+* Follow-up device testing reported success, but did not include fresh native
+  probe/frame telemetry. Do not generalize the result to other firmware.
 
 ### v6.6-beta-5-samsung-test (published experimental prerelease)
 

@@ -18,13 +18,11 @@ class MixerExperimentArtifactTests(unittest.TestCase):
         self.assertIn("archive.read('common/files/LightningDSP.apk') ==", workflow)
         self.assertIn('dist/RELEASE-NOTES.md', workflow)
 
-    def test_testing_notes_do_not_claim_runtime_validation(self):
-        notes = (ROOT / 'docs/all-mixers-test.md').read_text()
-        self.assertIn('not a new stable or prerelease publication', notes)
-        self.assertIn('does not claim that window is', notes)
-        self.assertIn('fixed', notes)
-        self.assertIn('native driver and ldspctl are unchanged', notes)
-        self.assertIn('Host tests and compilation are not audio validation', notes)
+    def test_public_prerelease_notes_keep_device_validation_limits(self):
+        notes = (ROOT / 'docs/release-6.7.2.md').read_text()
+        self.assertIn('Device firmware', notes)
+        self.assertIn('does not replace stable 6.7.1', notes)
+        self.assertIn('does not prove effect discovery', notes)
 
 
 if __name__ == '__main__':

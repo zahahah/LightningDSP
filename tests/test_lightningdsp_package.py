@@ -48,12 +48,14 @@ class LightningDSPPackageTests(unittest.TestCase):
                               archive.read('module.prop'))
                 self.assertNotIn('update.json', names)  # KernelSU fetches this using updateJson.
                 self.assertIn('docs/release-6.7.2.md', names)
+                self.assertIn('LIGHTNINGDSP-CONTROL.md', names)
                 for private_test_note in (
                         'docs/all-mixers-test.md', 'docs/samsung-volume-panel-test.md',
                         'docs/keep-effects-ready-test-37.md', 'docs/focused-session-test-38.md',
                         'docs/focused-session-test-39.md', 'docs/focused-session-test-40.md',
                         'docs/focused-session-test-42.md', 'docs/fusion-mode-beta-5.md',
-                        'docs/diagnostic-mode-beta-6.md'):
+                        'docs/diagnostic-mode-beta-6.md', 'TEMP-ROOT-RELOAD.md',
+                        'SAMSUNG-RECOVERY.md', 'NATIVE-CONTROL.md', 'PIXEL_TEST.md'):
                     self.assertNotIn(private_test_note, names)
                 self.assertNotIn('common/files/JamesDSPManagerThePBone.apk', names)
                 self.assertNotIn('common/files/JamesDSPManager.apk', names)
