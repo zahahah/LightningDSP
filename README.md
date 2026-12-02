@@ -1,7 +1,5 @@
 # LightningDSP
 
-LightningDSP is currently focused on Android 17. Android 14/API 34 is the minimum supported version.
-
 **Your music, with a little more say in how it sounds.**
 
 <table>
@@ -16,6 +14,8 @@ LightningDSP is currently focused on Android 17. Android 14/API 34 is the minimu
     <td width="33%" align="center"><img src="docs/images/6.png" width="280" alt="Expanded floating system volume panel" /></td>
   </tr>
 </table>
+
+The project is focused on Android 17, with Android 14/API 34 as its minimum supported version.
 
 LightningDSP is my audio pocket knife for Android: a root audio-effects module and companion app for shaping sound and managing volume. Keep your favorite music player. LightningDSP works alongside it.
 
@@ -64,7 +64,7 @@ When Volume Manager is enabled, panel replacement turns on by default after the 
 
 ## Android support and installation
 
-The current module supports **Android 14/API 34 and Android 15/API 35**. It is developed and built in an **Android 17** environment; its current native binaries target Android 14 or later. The main audio-effect driver is ARM64. The universal APK supports more app ABIs, but that does not make the module driver universal. Separate legacy drivers are selected only for compatible audio hosts.
+**Android 14/API 34 is the minimum supported version**, and Android 15/API 35 is supported too. Development and builds are currently focused on **Android 17**; the native binaries target Android 14 or later. The main audio-effect driver is ARM64. The universal APK supports more app ABIs, but that does not make the module driver universal. Separate legacy drivers are selected only for compatible audio hosts.
 
 1. Download a module ZIP and install it with a compatible root manager.
 2. Complete the activation or reboot procedure required by that manager.
