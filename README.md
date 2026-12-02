@@ -1,5 +1,7 @@
 # LightningDSP
 
+LightningDSP is currently focused on Android 17. Android 14/API 34 is the minimum supported version.
+
 **Your music, with a little more say in how it sounds.**
 
 <table>
