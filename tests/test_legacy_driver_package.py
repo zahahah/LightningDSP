@@ -85,6 +85,44 @@ class LegacySelectionTests(unittest.TestCase):
         self.assertIn('if [ ! -f "$MODPATH/.LEGACY_ONLY" ] && {', service)
         self.assertIn('[ -f "$MODPATH/.LEGACY_ONLY" ] || mount_apex', service)
 
+    def test_samsung_missing_server_pid_requires_matching_firmware_and_unique_armv7_host(self):
+        target = 'android.hardware.audio.effect@6.0::IEffectsFactory/default'
+        vendor_host = '/vendor/bin/hw/android.hardware.audio.service'
+        for case in ('ok', 'other_build', 'no_registration', 'ambiguous_registration',
+                     'ambiguous_client', 'other_executable', 'duplicate_host', 'elf64',
+                     'wrong_loader', 'lshal_failed'):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                _, script, env = self.fixture(root, 'arm64' if case == 'elf64' else 'armv7')
+                build = 'other' if case == 'other_build' else 'G996BXXSJHZC2'
+                Path(env['LDSP_GETPROP_BIN']).write_text(
+                    '#!/bin/sh\ncase "$1" in\n'
+                    'ro.product.model) echo SM-G996B;;\n'
+                    'ro.build.version.sdk) echo 35;;\n'
+                    f'ro.build.version.incremental) echo {build};;\nesac\n')
+                rows = [f'DM,FC Y {target} N/A N/A', f'FC ? {target} N/A N/A 123']
+                if case == 'no_registration':
+                    rows.pop(0)
+                if case == 'ambiguous_registration':
+                    rows.append('DM Y android.hardware.audio.effect@7.0::IEffectsFactory/default N/A N/A')
+                if case == 'ambiguous_client':
+                    rows.append(f'FC ? {target} N/A N/A 124')
+                Path(env['LDSP_LSHAL_BIN']).write_text(
+                    '#!/bin/sh\n' + ''.join(f'echo "{row}"\n' for row in rows) +
+                    ('exit 124\n' if case == 'lshal_failed' else ''))
+                executable = root / 'proc/123/exe'
+                if case != 'other_executable':
+                    executable.unlink()
+                    executable.symlink_to(vendor_host)
+                if case == 'duplicate_host':
+                    (root / 'proc/124').mkdir()
+                    (root / 'proc/124/exe').symlink_to(vendor_host)
+                if case == 'wrong_loader':
+                    (root / 'proc/123/maps').write_text('/vendor/lib64/libeffects.so\n')
+                result = self.run_script(script, env)
+                self.assertEqual('legacy-armv7\n' if case == 'ok' else '', result.stdout)
+                self.assertEqual(case == 'ok', result.returncode == 0, result.stderr)
+
 
 class LegacyPackagingTests(unittest.TestCase):
     def fixture(self, root):

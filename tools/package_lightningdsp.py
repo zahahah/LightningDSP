@@ -15,12 +15,12 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import package_6511_pixel_native_control_v3 as baseline
 from ldsp import validate_ldsp_elf as elf_gate
 
-VERSION = 'v6.7.2-beta.9'
-VERSION_CODE = 221
+VERSION = 'v6.7.2'
+VERSION_CODE = 223
 APP_PACKAGE = 'com.lightning.dsp'
 APP_VERSION = '1.7.2'
-APP_CODE = 163
-APP_SOURCE_COMMIT = '20dcd3da474aabc7a4f1c1c31f636a7a2cee695a'
+APP_CODE = 164
+APP_SOURCE_COMMIT = '9f2b75529dd7e69e8348853123c4a276c3915812'
 TRUSTED_APK_SIGNER = 'c18c2d21eee51c357d9485c781be9bf201131c6fa94bab97b93c94b710c40357'
 CANDIDATE = 'native-control/ldsp-candidate.json'
 PROVENANCE = 'native-control/ldsp-build-provenance.json'
@@ -151,7 +151,7 @@ def verify_candidate(root=ROOT, readelf=None):
             app_source.get('buildBaseCommit') != APP_SOURCE_COMMIT or
             app_source.get('builtFromWorkingTree') is not False or
             app_artifact.get('sourceCommit') != APP_SOURCE_COMMIT or
-            app_source.get('buildNote') != 'Signed root universal legacy-Xposed compatibility APK built from the committed app source at appSource.commit.'):
+            app_source.get('buildNote') != 'Signed root universal libxposed API 102 APK built from the committed app source at appSource.commit.'):
         raise ValueError('Signed app source/provenance pin mismatch')
     if provenance.get('state') != 'elf-validated-runtime-unverified':
         raise ValueError('Native artifact has not passed static ELF validation')
