@@ -68,11 +68,22 @@ class StableUpdateFeedTests(unittest.TestCase):
         })
 
     def test_rejects_drafts_prereleases_and_beta_tags(self):
-        for kwargs in ({"draft": True}, {"prerelease": True}, {"tag": "v6.8-beta-1"}):
+        for kwargs in ({"draft": True}, {"prerelease": True}, {"tag": "v6.8-beta-1"},
+                       {"tag": "6.8.0-beta.1"}, {"tag": "6.8"}):
             with self.subTest(kwargs=kwargs):
                 release_data, props = release(**kwargs)
                 with self.assertRaises(ValueError):
                     feed.stable_feed(release_data, props, module_zip(props), CURRENT)
+
+    def test_stable_tag_without_prefix_requires_exact_metadata_and_asset(self):
+        release_data, props = release(tag="6.8.0")
+        current = feed.stable_feed(release_data, props, module_zip(props), CURRENT)
+        self.assertEqual(current["version"], "6.8.0")
+        self.assertTrue(current["zipUrl"].endswith("/6.8.0/LightningDSP-6.8.0.zip"))
+        self.assertEqual(feed.validate_current_feed(current), ("6.8.0", 160))
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            feed.stable_feed(release_data, props.replace("=6.8.0", "=v6.8.0"),
+                             module_zip(props), CURRENT)
 
     def test_rejects_mismatched_or_invalid_module_metadata(self):
         release_data, props = release()

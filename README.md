@@ -19,9 +19,8 @@ LightningDSP is your audio pocket knife for Android: a root audio-effects module
 
 The project is focused on Android 17, with Android 14/API 34 as its minimum supported version.
 
-The latest stable releases are **LightningDSP module 6.7.1** and **LightningDSP app 1.7.1**. The module includes the signed root app. The APK alone does not install the audio driver.
+The latest stable releases are [LightningDSP module 6.7.3](https://github.com/zahahah/LightningDSP/releases/tag/v6.7.3) and [LightningDSP app 1.7.3](https://github.com/zahahah/LightningDSP-App/releases/tag/LightningDSPManager-1.7.3). The module includes the signed root app. The APK alone does not install the audio driver.
 
-The current pre-release is [module 6.7.2-beta.9](https://github.com/zahahah/LightningDSP/releases/tag/v6.7.2-beta.9) with [app 1.7.2-beta-9](https://github.com/zahahah/LightningDSP-App/releases/tag/LightningDSPManager-1.7.2-beta-9). Test builds are also available from [module Actions](https://github.com/zahahah/LightningDSP/actions/workflows/main-module-artifacts.yml) and [app Actions](https://github.com/zahahah/LightningDSP-App/actions/workflows/root-artifacts.yml).
 
 ## Shape your sound
 

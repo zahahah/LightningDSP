@@ -15,12 +15,12 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import package_6511_pixel_native_control_v3 as baseline
 from ldsp import validate_ldsp_elf as elf_gate
 
-VERSION = 'v6.7.2'
-VERSION_CODE = 223
+VERSION = 'v6.7.3'
+VERSION_CODE = 224
 APP_PACKAGE = 'com.lightning.dsp'
-APP_VERSION = '1.7.2'
-APP_CODE = 164
-APP_SOURCE_COMMIT = '9f2b75529dd7e69e8348853123c4a276c3915812'
+APP_VERSION = '1.7.3'
+APP_CODE = 165
+APP_SOURCE_COMMIT = '05d33e6ab6c7fb964aead937daa2e09458f64e9d'
 TRUSTED_APK_SIGNER = 'c18c2d21eee51c357d9485c781be9bf201131c6fa94bab97b93c94b710c40357'
 CANDIDATE = 'native-control/ldsp-candidate.json'
 PROVENANCE = 'native-control/ldsp-build-provenance.json'
@@ -248,7 +248,7 @@ def payloads(root=ROOT):
         'native-control/ldsp-NOTICES.txt': 0o100644,
         'native-control/global-service.rule': 0o100644,
         'native-control/default-label-opt-in.rule': 0o100644,
-        'docs/release-6.7.2.md': 0o100644,
+        'docs/release-6.7.3.md': 0o100644,
         DRIVER: 0o100644,
         HELPER: 0o100755,
     }

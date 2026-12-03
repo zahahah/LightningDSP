@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "zahahah/LightningDSP"
 API_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 MODULE_ID = "ainur_lightningdsp"
-STABLE_VERSION = re.compile(r"v\d+\.\d+(?:\.\d+)?")
+# Keep historic vMAJOR.MINOR tags and accept stable three-part tags with or without v.
+STABLE_VERSION = re.compile(r"(?:v[0-9]+\.[0-9]+|v?[0-9]+\.[0-9]+\.[0-9]+)")
 MAX_API_BYTES = 2 * 1024 * 1024
 MAX_MODULE_PROP_BYTES = 64 * 1024
 MAX_ZIP_BYTES = 256 * 1024 * 1024

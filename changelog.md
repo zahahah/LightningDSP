@@ -1,6 +1,6 @@
-## v6.7.2
+## v6.7.3
 
-Here’s what’s new since 6.7.1. The ZIP includes [LightningDSP Manager 1.7.2](https://github.com/zahahah/LightningDSP-App/releases/tag/LightningDSPManager-1.7.2). You only need the separate APK if you want to update the app on its own.
+Here’s what’s new since 6.7.1. The ZIP includes [LightningDSP Manager 1.7.3](https://github.com/zahahah/LightningDSP-App/releases/tag/LightningDSPManager-1.7.3). You only need the separate APK if you want to update the app on its own.
 
 ### Android support
 - LightningDSP is developed on Android 17 and now supports Android 14 and newer. The ARM64 driver and native control helper are built for Android 14/API 34 and later.
@@ -23,8 +23,9 @@ Here’s what’s new since 6.7.1. The ZIP includes [LightningDSP Manager 1.7.2]
 - **Extra Post Gain** lets you go from ±15 dB to ±30 dB. Turning the option off brings out-of-range values back to the normal range.
 
 ### Installing
-- Module **6.7.2 (223)** · Root app **1.7.2 (164)**. The separate APK and the one inside the ZIP are identical and use the same signing key as 1.7.1.
-- On KernelSU, use a mounting metamodule such as Magic Mount or NoMount. The optional SystemUI replacement needs a compatible Vector/LSPosed framework and the SystemUI scope.
+- Stable update checks accept three-part release tags with or without a leading `v`. This release uses the usual `v` prefix.
+- Module **6.7.3 (224)** · Root app **1.7.3 (165)**. The separate APK and the one inside the ZIP are identical and use the same signing key as 1.7.1.
+- On KernelSU, use a mounting metamodule such as Magic Mount or NoMount. The optional SystemUI replacement needs a compatible Vector/LSPosed framework and the SystemUI scope. Device firmware determines which audio paths and hooks are available.
 - If you’re coming from an older JamesDSP module and app, export your presets first. LightningDSP doesn’t migrate JamesDSP’s private app data.
 
 ### v6.7.2-beta.6 (pre-release)

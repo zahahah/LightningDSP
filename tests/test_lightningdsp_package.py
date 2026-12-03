@@ -47,7 +47,7 @@ class LightningDSPPackageTests(unittest.TestCase):
                 self.assertIn(b'updateJson=https://raw.githubusercontent.com/zahahah/LightningDSP/master/update.json\n',
                               archive.read('module.prop'))
                 self.assertNotIn('update.json', names)  # KernelSU fetches this using updateJson.
-                self.assertIn('docs/release-6.7.2.md', names)
+                self.assertIn(f'docs/release-{package.VERSION.removeprefix("v")}.md', names)
                 self.assertIn('LIGHTNINGDSP-CONTROL.md', names)
                 for private_test_note in (
                         'docs/all-mixers-test.md', 'docs/samsung-volume-panel-test.md',
@@ -73,11 +73,13 @@ class LightningDSPPackageTests(unittest.TestCase):
         self.assertIn(f'version={package.VERSION}\n', props)
         self.assertIn(f'versionCode={package.VERSION_CODE}\n', props)
         update = json.loads((ROOT / 'update.json').read_text())
-        # Do not advance the stable channel until the stable release is published.
-        self.assertEqual(update['version'], 'v6.7.1')
-        self.assertEqual(update['versionCode'], 212)
-        self.assertTrue(update['zipUrl'].endswith('/v6.7.1/LightningDSP-v6.7.1.zip'))
-        self.assertNotEqual(update['version'], package.VERSION)
+        # The release-event workflow is responsible for verifying publication.
+        # Host packaging can run before or after that workflow advances the feed.
+        from update_stable_feed import validate_current_feed
+        stable_version, stable_code = validate_current_feed(update)
+        self.assertLessEqual(stable_code, package.VERSION_CODE)
+        if stable_code == package.VERSION_CODE:
+            self.assertEqual(stable_version, package.VERSION)
         experiment = (ROOT / '.github/workflows/main-module-artifacts.yml').read_text()
         self.assertIn(f'dist/LightningDSP-{package.VERSION}.zip', experiment)
         self.assertNotIn(f'dist/LightningDSP-{package.APP_VERSION}.apk', experiment)
@@ -99,16 +101,15 @@ class LightningDSPPackageTests(unittest.TestCase):
         customize = (ROOT / 'customize.sh').read_text()
         self.assertIn('\nMINAPI=34\n', customize)
 
-    def test_prerelease_notes_keep_unresolved_stable_gates_explicit(self):
-        notes = (ROOT / 'docs/release-6.7.2.md').read_text().lower()
-        for required_detail in (
-                'corrections in progress before stable', 'sbc bluetooth',
-                'samsung one ui', 'pixel 10 pro xl', 'temp-root',
-                'does not yet establish that this separate timing case is fixed'):
-            with self.subTest(detail=required_detail):
-                self.assertIn(required_detail, notes)
-        self.assertIn('android 14/api 34', notes)
-        self.assertIn('live-device validation remains pending', notes)
+    def test_stable_notes_match_the_packaged_versions_and_requirements(self):
+        version = package.VERSION.removeprefix('v')
+        notes = (ROOT / f'docs/release-{version}.md').read_text()
+        self.assertTrue(notes.startswith(f'# LightningDSP {version}\n'))
+        self.assertIn(f'Module **{version} ({package.VERSION_CODE})**', notes)
+        self.assertIn(f'Root app **{package.APP_VERSION} ({package.APP_CODE})**', notes)
+        self.assertIn('Android 14/API 34', notes)
+        self.assertIn('mounting metamodule', notes)
+        self.assertIn('compatible Vector/LSPosed framework', notes)
 
     def test_kernelsu_catalog_metadata_points_to_public_module_docs(self):
         metadata = (ROOT / 'module.yaml').read_text()

@@ -18,11 +18,13 @@ class MixerExperimentArtifactTests(unittest.TestCase):
         self.assertIn("archive.read('common/files/LightningDSP.apk') ==", workflow)
         self.assertIn('dist/RELEASE-NOTES.md', workflow)
 
-    def test_public_prerelease_notes_keep_device_validation_limits(self):
-        notes = (ROOT / 'docs/release-6.7.2.md').read_text()
-        self.assertIn('Device firmware', notes)
-        self.assertIn('does not replace stable 6.7.1', notes)
-        self.assertIn('does not prove effect discovery', notes)
+    def test_public_notes_do_not_promise_universal_host_compatibility(self):
+        version = next(line.split('=', 1)[1].removeprefix('v')
+                       for line in (ROOT / 'module.prop').read_text().splitlines()
+                       if line.startswith('version='))
+        notes = (ROOT / f'docs/release-{version}.md').read_text()
+        self.assertIn('for verified HIDL audio hosts', notes)
+        self.assertIn('Device firmware determines which audio paths and hooks are available', notes)
 
 
 if __name__ == '__main__':
