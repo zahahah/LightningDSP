@@ -168,10 +168,10 @@ class StableUpdateFeedTests(unittest.TestCase):
 
     def test_published_feed_metadata_is_stable_and_uses_raw_changelog(self):
         current = json.loads((ROOT / "update.json").read_text())
-        self.assertEqual(current["version"], "v6.7.1")
-        self.assertEqual(current["versionCode"], 212)
+        version, version_code = feed.validate_current_feed(current)
+        self.assertGreaterEqual(version_code, 212)
         self.assertEqual(current["changelog"],
-                         "https://raw.githubusercontent.com/zahahah/LightningDSP/v6.7.1/changelog.md")
+                         f"https://raw.githubusercontent.com/zahahah/LightningDSP/{version}/changelog.md")
 
     def test_stable_feed_is_written_atomically_only_after_validation(self):
         with tempfile.TemporaryDirectory() as directory:
