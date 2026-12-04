@@ -43,7 +43,7 @@ Global Mode, Session Mode and Fusion Mode are in **Audio Processing**. They are 
 - **Session Mode** applies effects per app and lets you control effects for each app. A few glitches may occur, and it may use more battery. Media session scanning can help find apps that do not announce their audio sessions.
 - **Fusion Mode** routes app audio through a virtual relay and applies effects. It lets you control effects per app. It is the most stable mode, but may add some delay. Apps excluded in Volume Manager use Android's normal audio route. Fusion needs root, not Vector/LSPosed.
 
-New root installs start in **Session Mode** on all supported Android versions. Volume Manager, app DSP buttons and compatible media controls are enabled by default. Updates keep saved choices. **Include system sounds** is off by default in Session and Fusion; turn it on to process eligible keyboard, notification and other system sounds.
+New root installs start in **Session Mode**. On the first launch, if KernelSU has no active mounting metamodule and the driver is unavailable, LightningDSP starts in **Fusion Mode** instead. Updates and later launches keep your choice. Volume Manager, app DSP buttons and compatible media controls are enabled by default. **Include system sounds** is off by default in Session and Fusion; turn it on to process eligible keyboard, notification and other system sounds.
 
 **Cover additional sessions** can add eligible sessions not already covered by the selected path. **Improve app compatibility** and **Reuse AAudio session** are optional hooks for selected apps in Vector/LSPosed. They are not needed for normal Fusion processing.
 
@@ -70,7 +70,7 @@ When Volume Manager is enabled, panel replacement turns on by default after the 
 3. Open LightningDSP and grant **the app itself** root access. Root granted to ADB or another app does not grant the app access.
 4. Choose a processing mode, play audio and try a small EQ change.
 
-On KernelSU, install a mounting metamodule such as **Magic Mount** or **NoMount**. Magisk does not require a KernelSU metamodule. Device firmware, audio-effect host, root mounts and audio route can still affect compatibility.
+On KernelSU, **Global and Session Mode** need a compatible mounting metamodule such as **Magic Mount** or **NoMount** to load the driver. **Fusion Mode** processes audio locally: it needs root, but not a metamodule. Magisk does not require a KernelSU metamodule. Device firmware, audio-effect host, root mounts and audio route can still affect compatibility.
 
 ## Presets and diagnostics
 
