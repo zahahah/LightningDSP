@@ -14,25 +14,25 @@
   "appSource": {
     "repository": "https://github.com/zahahah/LightningDSP-App",
     "branch": "master",
-    "commit": "05d33e6ab6c7fb964aead937daa2e09458f64e9d",
-    "buildBaseCommit": "05d33e6ab6c7fb964aead937daa2e09458f64e9d",
+    "commit": "2ce78b69fee9c49c99f53f29053703f2a171bc94",
+    "buildBaseCommit": "2ce78b69fee9c49c99f53f29053703f2a171bc94",
     "builtFromWorkingTree": false,
     "buildNote": "Signed root universal libxposed API 102 APK built from the committed app source at appSource.commit.",
-    "releaseNote": "Stable 1.7.3 from master with the Fusion inventory fix, modern libxposed transport and stable update tag compatibility."
+    "releaseNote": "Stable 1.7.4 from master, including temporary-root hook recovery, precise startup readiness feedback and Fusion buffer updates."
   },
   "artifacts": {
     "app": {
       "path": "common/files/LightningDSP.apk",
-      "sha256": "745f0a17afd7921163579c6d34281c649b02163416de80cc46809bd45bbb6747",
-      "sizeBytes": 37744844,
+      "sha256": "84c7d04ce6ed0d3afd0e82d8a1c2dfdcaae899fa951d47517b83f3e30211cb6d",
+      "sizeBytes": 37793996,
       "packageId": "com.lightning.dsp",
-      "versionName": "1.7.3",
-      "versionCode": 165,
+      "versionName": "1.7.4",
+      "versionCode": 169,
       "variant": "root",
       "abi": "universal",
       "signatureVerified": true,
       "signerSha256": "c18c2d21eee51c357d9485c781be9bf201131c6fa94bab97b93c94b710c40357",
-      "sourceCommit": "05d33e6ab6c7fb964aead937daa2e09458f64e9d"
+      "sourceCommit": "2ce78b69fee9c49c99f53f29053703f2a171bc94"
     },
     "driver": {
       "path": "common/files/dual-entry-arm64/lightningdsplib.so",
@@ -54,9 +54,9 @@
   },
   "buildProvenance": "native-control/ldsp-build-provenance.json",
   "notes": [
-    "Embeds the owner-signed root universal LightningDSP Manager 1.7.3/code 165 from app commit 05d33e6ab6c7fb964aead937daa2e09458f64e9d.",
-    "New root installs start in Session Mode with app DSP power controls and compatible media controls enabled by default; Include system sounds stays off. Saved preferences are preserved. The package also carries work-profile controls, conditional SystemUI panel defaulting, Session short-sound handling, Fusion media-key/routing improvements, +/-30 dB Extra Post Gain and DSP-backed Reverb intensity.",
-    "The ARM64 dual-entry driver and ldspctl are pinned to LibLightningDSP-OSS commit e6acfc06cb87c547dd9e8e28baa771210c5a85f0 with an Android 14/API 34 import floor. Optional AELI drivers for ARMv7 and ARM64 are selected only for compatible HIDL hosts. Android 15 operation has been confirmed on one device; live-device validation remains pending beyond that limited matrix.",
-    "SBC Bluetooth distortion, Samsung One UI SystemUI panel reliability and late-mounted audio APEX in temp-root environments remain in progress."
+    "Embeds the owner-signed root universal LightningDSP Manager 1.7.4/code 169 from committed app source 2ce78b69fee9c49c99f53f29053703f2a171bc94.",
+    "New root installs start in Session Mode unless first-launch KernelSU driver readiness selects Fusion. Saved choices remain intact; Fusion processing works with root without a mounting metamodule.",
+    "The ARM64 dual-entry driver and ldspctl remain pinned to LibLightningDSP-OSS commit e6acfc06cb87c547dd9e8e28baa771210c5a85f0 with an Android 14/API 34 import floor. Optional AELI legacy drivers are selected only for compatible HIDL hosts.",
+    "The app adds temporary-root-aware hook recovery and keeps the root-powered volume panel available while the optional SystemUI surface is not ready."
   ]
 }

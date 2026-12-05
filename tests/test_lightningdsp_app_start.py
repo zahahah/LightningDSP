@@ -153,10 +153,20 @@ esac
             sleep = root / 'sleep'
             sleep.write_text(f'#!/bin/sh\necho "delay:$1" >>"{events}"\n')
             sleep.chmod(0o755)
-            env = dict(os.environ, KSU_LATE_LOAD='1', LDSP_SLEEP_BIN=str(sleep))
+            tools = root / 'tools'
+            tools.mkdir()
+            cat = tools / 'cat'
+            cat.write_text('''#!/bin/sh
+if [ "$1" = /proc/sys/kernel/random/boot_id ]; then echo test-boot-id; exit 0; fi
+exec /bin/cat "$@"
+''')
+            cat.chmod(0o755)
+            env = dict(os.environ, KSU_LATE_LOAD='1', LDSP_SLEEP_BIN=str(sleep),
+                       PATH=f'{tools}:{os.environ["PATH"]}')
             result = subprocess.run(['sh', str(module / 'service.sh')], env=env,
                                     capture_output=True, timeout=10)
             self.assertEqual(result.returncode, 0)
+            self.assertEqual((module / 'logs/temp-root.boot-id').read_text(), 'test-boot-id\n')
             for _ in range(100):
                 if events.exists() and 'startup:0' in events.read_text():
                     break

@@ -37,6 +37,18 @@ schedule_lightningdsp_background_start() {
 }
 
 CURRENT_BOOT_ID=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)
+# Separate the manager's late-load signal from audio-driver readiness.
+# A stale receipt from a prior cold boot is ignored by the app.
+if [ -n "$CURRENT_BOOT_ID" ] && [ "${KSU_LATE_LOAD:-0}" = 1 ]; then
+	(
+		umask 077
+		receipt=$(mktemp "$MODPATH/logs/.temp-root.XXXXXX") || exit 1
+		if ! printf '%s\n' "$CURRENT_BOOT_ID" >"$receipt" ||
+			! mv -f "$receipt" "$MODPATH/logs/temp-root.boot-id"; then
+			rm -f "$receipt"
+		fi
+	)
+fi
 LATE_LOAD_READY_THIS_BOOT=false
 if [ -n "$CURRENT_BOOT_ID" ] && grep -q "^READY late_load=1 boot_id=$CURRENT_BOOT_ID " \
 	"$MODPATH/logs/late-load.status" 2>/dev/null; then
