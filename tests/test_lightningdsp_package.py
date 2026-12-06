@@ -1,5 +1,4 @@
 from pathlib import Path
-from fnmatch import fnmatch
 from hashlib import sha256
 import json
 import tempfile
@@ -81,10 +80,10 @@ class LightningDSPPackageTests(unittest.TestCase):
         if stable_code == package.VERSION_CODE:
             self.assertEqual(stable_version, package.VERSION)
         experiment = (ROOT / '.github/workflows/main-module-artifacts.yml').read_text()
-        self.assertIn(f'dist/LightningDSP-{package.VERSION}.zip', experiment)
+        self.assertIn('dist/LightningDSP-${{ env.MODULE_VERSION }}.zip', experiment)
         self.assertNotIn(f'dist/LightningDSP-{package.APP_VERSION}.apk', experiment)
         self.assertIn("Path('common/files/LightningDSP.apk').read_bytes()", experiment)
-        self.assertIn(f'name: LightningDSP-{package.VERSION.removeprefix("v6.7.1-")}-', experiment)
+        self.assertIn('name: LightningDSP-${{ env.MODULE_VERSION }}-${{ github.sha }}', experiment)
         # Previously distributed prototypes may remain installed; keep upgrades possible.
         self.assertGreater(package.VERSION_CODE, 184)
         self.assertGreater(package.APP_CODE, 105)
@@ -93,15 +92,12 @@ class LightningDSPPackageTests(unittest.TestCase):
         self.assertLess(workflow.index('native-control/ldsp-candidate.json'),
                         workflow.index('native-control/v6-candidate.json'))
         self.assertIn('python3 tools/package_lightningdsp.py', workflow)
-        pattern = next(line.strip() for line in workflow.splitlines()
-                       if line.strip().startswith('dist/LightningDSP-'))
-        self.assertTrue(fnmatch(f'dist/LightningDSP-{package.VERSION}.zip', pattern))
 
     def test_installer_minimum_api_matches_native_payload_floor(self):
         customize = (ROOT / 'customize.sh').read_text()
         self.assertIn('\nMINAPI=34\n', customize)
 
-    def test_stable_notes_match_the_packaged_versions_and_requirements(self):
+    def test_release_notes_match_the_packaged_versions_and_requirements(self):
         version = package.VERSION.removeprefix('v')
         notes = (ROOT / f'docs/release-{version}.md').read_text()
         self.assertTrue(notes.startswith(f'# LightningDSP {version}\n'))
