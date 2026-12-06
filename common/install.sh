@@ -192,7 +192,7 @@ fi
 
 ui_print " "
 ui_print "- UI installation -"
-ui_print "   Installing LightningDSP 1.7.5-beta-1 root universal app"
+ui_print "   Installing LightningDSP 1.7.5 root universal app"
 ui_print "   APK uses the current maintainer signing key"
 ui_print "   Same-signature apps are updated in place"
 ui_print "   Different signatures require explicit volume-key confirmation"

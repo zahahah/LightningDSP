@@ -14,25 +14,25 @@
   "appSource": {
     "repository": "https://github.com/zahahah/LightningDSP-App",
     "branch": "master",
-    "commit": "e0fc7cad4c83aaea7b546035fc5011b29ac591e0",
-    "buildBaseCommit": "e0fc7cad4c83aaea7b546035fc5011b29ac591e0",
+    "commit": "77b472d9bc6822e88a5a0ca5ac7600fb02a82418",
+    "buildBaseCommit": "77b472d9bc6822e88a5a0ca5ac7600fb02a82418",
     "builtFromWorkingTree": false,
     "buildNote": "Signed root universal libxposed API 102 APK built from the committed app source at appSource.commit.",
-    "releaseNote": "Beta root universal app 1.7.5-beta-1, carrying temporary-root hook recovery and Volume Manager fixes."
+    "releaseNote": "Stable root universal app 1.7.5, carrying validated temporary-root hook recovery and Volume Manager fixes."
   },
   "artifacts": {
     "app": {
       "path": "common/files/LightningDSP.apk",
-      "sha256": "116eb8afa0662483b8fcbb1ea1b6679030b9fc586206658df6e229c7bd88517d",
+      "sha256": "0418d037733e9853a9108cd16a68017adfc1e4cbf64849e780385996a25b77ca",
       "sizeBytes": 37793996,
       "packageId": "com.lightning.dsp",
-      "versionName": "1.7.5-beta-1",
-      "versionCode": 170,
+      "versionName": "1.7.5",
+      "versionCode": 171,
       "variant": "root",
       "abi": "universal",
       "signatureVerified": true,
       "signerSha256": "c18c2d21eee51c357d9485c781be9bf201131c6fa94bab97b93c94b710c40357",
-      "sourceCommit": "e0fc7cad4c83aaea7b546035fc5011b29ac591e0"
+      "sourceCommit": "77b472d9bc6822e88a5a0ca5ac7600fb02a82418"
     },
     "driver": {
       "path": "common/files/dual-entry-arm64/lightningdsplib.so",
@@ -54,7 +54,7 @@
   },
   "buildProvenance": "native-control/ldsp-build-provenance.json",
   "notes": [
-    "Embeds the owner-signed root universal LightningDSP Manager 1.7.5-beta-1/code 170 from committed app source e0fc7cad4c83aaea7b546035fc5011b29ac591e0.",
+    "Embeds the owner-signed root universal LightningDSP Manager 1.7.5/code 171 from committed app source 77b472d9bc6822e88a5a0ca5ac7600fb02a82418.",
     "New root installs start in Session Mode unless first-launch KernelSU driver readiness selects Fusion. Saved choices remain intact; Fusion processing works with root without a mounting metamodule.",
     "The ARM64 dual-entry driver and ldspctl remain pinned to LibLightningDSP-OSS commit e6acfc06cb87c547dd9e8e28baa771210c5a85f0 with an Android 14/API 34 import floor. Optional AELI legacy drivers are selected only for compatible HIDL hosts.",
     "The app adds temporary-root-aware hook recovery and keeps the root-powered volume panel available while the optional SystemUI surface is not ready."
