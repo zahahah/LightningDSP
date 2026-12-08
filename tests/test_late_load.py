@@ -120,6 +120,32 @@ class LateLoadTests(unittest.TestCase):
             self.assertTrue(status.startswith("READY late_load=1 boot_id="))
             self.assertIn(" vendor_config=patched_from_live_vendor lib=validated ", status)
 
+    def test_post_fs_data_detects_temp_root_late_invocation_without_ksu_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            module = self.make_late_load_module(tmp)
+            linker = mock_executable(module / "linker", "exit 0\n")
+            getprop = mock_executable(module / "getprop", "[ \"$1\" = sys.boot_completed ] && echo 1\n")
+            env = self.env_for_post_fs(module, linker)
+            env["KSU_LATE_LOAD"] = "0"
+            env["LDSP_GETPROP_BIN"] = str(getprop)
+            result = subprocess.run(
+                ["sh", str(module / "post-fs-data.sh")],
+                env=env, capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse((module / "skip_mount").exists())
+            status = (module / "logs/late-load.status").read_text()
+            self.assertTrue(status.startswith("READY late_load=1 boot_id="))
+            self.assertIn("trigger=boot_completed", status)
+            self.assertIn(LDSP_UUID,
+                          (module / "system/vendor/etc/audio_effects_config.xml").read_text())
+
+    def test_post_fs_data_keeps_early_boot_path_when_boot_not_complete(self):
+        script = (ROOT / "post-fs-data.sh").read_text()
+        self.assertIn('BOOT_COMPLETED=$("$GETPROP_BIN" sys.boot_completed 2>/dev/null)', script)
+        self.assertIn('if [ "$LATE_LOAD_CONTEXT" = 1 ]; then', script)
+        self.assertIn('if [ "$LATE_LOAD_CONTEXT" != 1 ] && [ -f "$MODPATH/.AIDL" ]; then', script)
+
     def test_vendor_config_with_no_pixel_anchors_is_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:
             module = self.make_late_load_module(tmp)

@@ -28,6 +28,15 @@ GETPROP_BIN=${LDSP_GETPROP_BIN:-/system/bin/getprop}
 
 mkdir -p "$LOGDIR"
 
+# KernelSU Jailbreak/temporary-root implementations may invoke module hooks
+# after Android has completed boot without setting KSU_LATE_LOAD. Recognize
+# that late invocation while preserving the normal early-boot path.
+BOOT_COMPLETED=$("$GETPROP_BIN" sys.boot_completed 2>/dev/null)
+LATE_LOAD_CONTEXT=0
+if [ "${KSU_LATE_LOAD:-0}" = 1 ] || [ "$BOOT_COMPLETED" = 1 ]; then
+	LATE_LOAD_CONTEXT=1
+fi
+
 # Prepare the global-control overlay before the mount manager consumes it.
 [ ! -f "$MODPATH/native-control.sh" ] || sh "$MODPATH/native-control.sh" prepare "$MODPATH"
 
@@ -43,7 +52,7 @@ fi
 # missing dependency. Separate Effect V3/V4 builds are not interchangeable.
 
 ABI_STATUS=validated
-if [ -f "$MODPATH/.LEGACY_ONLY" ] && [ "${KSU_LATE_LOAD:-0}" = 1 ]; then
+if [ -f "$MODPATH/.LEGACY_ONLY" ] && [ "$LATE_LOAD_CONTEXT" = 1 ]; then
     printf 'BLOCKED reason=legacy_profile_requires_normal_boot restart=not_requested\n' >"$STATUS"
     exit 0
 fi
@@ -56,7 +65,7 @@ late_block() {
 
 # The normal boot path uses the same strict ABI validation as late-load.
 # Validate before preparing the config that makes the replacement discoverable.
-if [ "${KSU_LATE_LOAD:-0}" != 1 ] && [ -f "$NATIVE_CONTROL_PROVENANCE" ] && [ ! -f "$MODPATH/.LEGACY_ONLY" ]; then
+if [ "$LATE_LOAD_CONTEXT" != 1 ] && [ -f "$NATIVE_CONTROL_PROVENANCE" ] && [ ! -f "$MODPATH/.LEGACY_ONLY" ]; then
 	AIDL=true
 	. "$MODPATH/patch.sh" >"$LOGDIR/native-control-dependency-check.log" 2>&1 || \
 		late_block native_control_dependency_mismatch
@@ -64,8 +73,9 @@ fi
 
 late_ready() {
 	boot_id=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)
-	printf 'READY late_load=1 boot_id=%s vendor_config=%s lib=%s restart=not_requested processing=unverified\n' \
+	printf 'READY late_load=1 boot_id=%s vendor_config=%s lib=%s restart=not_requested processing=unverified trigger=%s\n' \
 		"${boot_id:-unknown}" "$1" "$ABI_STATUS" \
+		"$( [ "${KSU_LATE_LOAD:-0}" = 1 ] && printf ksu_flag || printf boot_completed )" \
 		>"$STATUS"
 	exit 0
 }
@@ -174,11 +184,11 @@ prepare_builtin_aidl_config() {
 		"$config_source" "$config" >"$LOGDIR/builtin-aidl-config.status"
 }
 
-if [ "${KSU_LATE_LOAD:-0}" = 1 ]; then
-	# KernelSU Next reaches this stage before Magic Mount-rs consumes the
-	# module tree. Prepare the systemless files here, then let the overlay
-	# mount. Multiple KernelSU callbacks must not update shared module files
-	# concurrently; the lock is released automatically when this script exits.
+if [ "$LATE_LOAD_CONTEXT" = 1 ]; then
+	# Prepare systemless files before the late mount becomes active. KernelSU
+	# Next signals this with KSU_LATE_LOAD; temporary-root implementations may
+	# instead invoke the hook after sys.boot_completed without that variable.
+	# Multiple callbacks must not update shared module files concurrently.
 	[ -x "$FLOCK_BIN" ] || late_block late_load_lock_unavailable
 	exec 9>"$LOGDIR/late-load-prepare.lock" || \
 		late_block late_load_lock_open_failed
@@ -239,7 +249,7 @@ fi
 # The regular KernelSU boot path still needs an AIDL factory config. Prepare
 # it before the module overlay is mounted, without entering late-load's reload
 # flow or changing its markers, locking, linker checks, or service behavior.
-if [ "${KSU_LATE_LOAD:-0}" != 1 ] && [ -f "$MODPATH/.AIDL" ]; then
+if [ "$LATE_LOAD_CONTEXT" != 1 ] && [ -f "$MODPATH/.AIDL" ]; then
 	prepare_builtin_aidl_config || :
 fi
 
