@@ -7,51 +7,58 @@ TIMEOUT=${LDSP_TIMEOUT_BIN:-/system/bin/timeout}
 PROC=${LDSP_PROC_ROOT:-/proc}
 OD=${LDSP_OD_BIN:-/system/bin/od}
 GETPROP=${LDSP_GETPROP_BIN:-/system/bin/getprop}
-# Prefer the PID on the registered server row.
+# Resolve the registered HIDL factory conservatively. Some lshal versions omit
+# the server PID; in that case corroborate the single registered factory with
+# a unique live vendor audio service whose ELF ABI and libeffects mapping agree.
 listing=$("$TIMEOUT" 5 "$LSHAL" 2>/dev/null) || exit 1
-pids=$(printf '%s\n' "$listing" | awk '
-    $1 ~ /^D/ && $2 == "Y" &&
-    $3 ~ /^android[.]hardware[.]audio[.]effect@[0-9]+[.][0-9]+::IEffectsFactory\/default$/ &&
-    $5 ~ /^[0-9]+$/ {print $5}' | sort -u)
-set -- $pids
-fallback=false
-if [ "$#" -eq 0 ]; then
-    # This firmware omits the server PID in the registration row. A passthrough
-    # row is only corroborating evidence, never enough to identify the host.
-    firmware=$("$GETPROP" ro.product.model):$("$GETPROP" ro.build.version.sdk):$("$GETPROP" ro.build.version.incremental)
-    [ "$firmware" = 'SM-G996B:35:G996BXXSJHZC2' ] || exit 1
-    set -- $(printf '%s\n' "$listing" | awk '
-        $3 ~ /^android[.]hardware[.]audio[.]effect@[0-9]+[.][0-9]+::IEffectsFactory\/default$/ {
-            if ($1 ~ /^D/ && $2 == "Y") {
-                registered++
-                if ($3 == target && $5 == "N/A") matched++
-            }
-            if ($1 == "FC" && $2 == "?" && $3 == target &&
-                $4 == "N/A" && $5 == "N/A" && $6 ~ /^[1-9][0-9]*$/) {
-                clients++; pid=$6
-            }
+registration=$(printf '%s\n' "$listing" | awk '
+    {
+        if ($1 ~ /^D/ && $2 == "Y" &&
+            $3 ~ /^android[.]hardware[.]audio[.]effect@[0-9]+[.][0-9]+::IEffectsFactory\/default$/) {
+            count++
+            if ($5 ~ /^[1-9][0-9]*$/) pid=$5
         }
-        END { if (registered == 1 && matched == 1 && clients == 1) print pid }
-    ' target='android.hardware.audio.effect@6.0::IEffectsFactory/default')
-    [ "$#" -eq 1 ] || exit 1
-    host=/vendor/bin/hw/android.hardware.audio.service
-    [ "$(readlink "$PROC/$1/exe")" = "$host" ] || exit 1
-    for exe in "$PROC"/[0-9]*/exe; do
-        [ "$exe" = "$PROC/$1/exe" ] && continue
-        [ "$(readlink "$exe" 2>/dev/null)" != "$host" ] || exit 1
-    done
-    fallback=true
-fi
+    }
+    END { if (count == 1) print (pid == "" ? "N/A" : pid) }
+')
+[ -n "$registration" ] || exit 1
+set -- $registration
 [ "$#" -eq 1 ] || exit 1
-p="$PROC/$1"
-case "$(readlink "$p/exe")" in /vendor/bin/*audio*|/odm/bin/*audio*) ;; *) exit 1 ;; esac
+
+if [ "$1" != N/A ]; then
+    p="$PROC/$1"
+else
+    # A missing D-row PID is not replaced with lshal's FC/client PID: AOSP
+    # reports passthrough clients there, which are not authoritative owners.
+    candidates=
+    for exe in "$PROC"/[0-9]*/exe; do
+        [ -L "$exe" ] || [ -e "$exe" ] || continue
+        host=$(readlink "$exe" 2>/dev/null) || continue
+        case "$host" in
+            /vendor/bin/*audio*service*|/vendor/bin/*service*audio*|\
+            /odm/bin/*audio*service*|/odm/bin/*service*audio*) ;;
+            *) continue ;;
+        esac
+        procdir=${exe%/exe}
+        grep -qE '/(vendor|odm)/lib/libeffects[.]so([[:space:]]|$)' "$procdir/maps" 2>/dev/null || continue
+        header=$("$OD" -An -tx1 -N20 "$procdir/exe" 2>/dev/null | tr -d ' \n')
+        case "$header" in 7f454c460101*002800) candidates="$candidates ${procdir##*/}" ;; esac
+    done
+    set -- $candidates
+    [ "$#" -eq 1 ] || exit 1
+    p="$PROC/$1"
+fi
+case "$(readlink "$p/exe")" in
+    /vendor/bin/*audio*service*|/vendor/bin/*service*audio*|\
+    /odm/bin/*audio*service*|/odm/bin/*service*audio*) ;;
+    *) exit 1 ;;
+esac
 header=$("$OD" -An -tx1 -N20 "$p/exe" 2>/dev/null | tr -d ' \n')
 case "$header" in
     7f454c460101*0[23]002800)
         grep -qE '/(vendor|odm)/lib/libeffects[.]so$' "$p/maps" || exit 1
         echo legacy-armv7 ;;
     7f454c460201*0[23]00b700)
-        [ "$fallback" = false ] || exit 1
         # Explicit diagnostic opt-in; never replace working ARM64 HIDL hosts broadly.
         [ -f "$MODPATH/native-control/legacy-arm64-opt-in" ] || exit 1
         [ "$("$GETPROP" ro.build.version.sdk)" = 34 ] || exit 1

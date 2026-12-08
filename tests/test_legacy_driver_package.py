@@ -85,28 +85,24 @@ class LegacySelectionTests(unittest.TestCase):
         self.assertIn('if [ ! -f "$MODPATH/.LEGACY_ONLY" ] && {', service)
         self.assertIn('[ -f "$MODPATH/.LEGACY_ONLY" ] || mount_apex', service)
 
-    def test_samsung_missing_server_pid_requires_matching_firmware_and_unique_armv7_host(self):
+    def test_missing_server_pid_uses_unique_verified_armv7_host_not_lshal_client_pid(self):
         target = 'android.hardware.audio.effect@6.0::IEffectsFactory/default'
-        vendor_host = '/vendor/bin/hw/android.hardware.audio.service'
-        for case in ('ok', 'other_build', 'no_registration', 'ambiguous_registration',
-                     'ambiguous_client', 'other_executable', 'duplicate_host', 'elf64',
-                     'wrong_loader', 'lshal_failed'):
+        vendor_host = '/vendor/bin/hw/android.hardware.audio.service.mediatek'
+        for case in ('ok', 'multiple_clients', 'no_registration', 'ambiguous_registration',
+                     'other_executable', 'duplicate_host', 'elf64',
+                     'wrong_loader', 'client_only', 'lshal_failed'):
             with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 _, script, env = self.fixture(root, 'arm64' if case == 'elf64' else 'armv7')
-                build = 'other' if case == 'other_build' else 'G996BXXSJHZC2'
-                Path(env['LDSP_GETPROP_BIN']).write_text(
-                    '#!/bin/sh\ncase "$1" in\n'
-                    'ro.product.model) echo SM-G996B;;\n'
-                    'ro.build.version.sdk) echo 35;;\n'
-                    f'ro.build.version.incremental) echo {build};;\nesac\n')
-                rows = [f'DM,FC Y {target} N/A N/A', f'FC ? {target} N/A N/A 123']
+                rows = [f'DM,FC Y {target} 0/8 N/A', f'FC ? {target} N/A N/A 123']
                 if case == 'no_registration':
                     rows.pop(0)
                 if case == 'ambiguous_registration':
                     rows.append('DM Y android.hardware.audio.effect@7.0::IEffectsFactory/default N/A N/A')
-                if case == 'ambiguous_client':
+                if case == 'multiple_clients':
                     rows.append(f'FC ? {target} N/A N/A 124')
+                if case == 'client_only':
+                    rows = [f'FC ? {target} N/A N/A 123']
                 Path(env['LDSP_LSHAL_BIN']).write_text(
                     '#!/bin/sh\n' + ''.join(f'echo "{row}"\n' for row in rows) +
                     ('exit 124\n' if case == 'lshal_failed' else ''))
@@ -114,14 +110,19 @@ class LegacySelectionTests(unittest.TestCase):
                 if case != 'other_executable':
                     executable.unlink()
                     executable.symlink_to(vendor_host)
+                else:
+                    executable.unlink()
+                    executable.symlink_to('/system/bin/other-service')
                 if case == 'duplicate_host':
                     (root / 'proc/124').mkdir()
                     (root / 'proc/124/exe').symlink_to(vendor_host)
+                    (root / 'proc/124/maps').write_text('/vendor/lib/libeffects.so\n')
                 if case == 'wrong_loader':
                     (root / 'proc/123/maps').write_text('/vendor/lib64/libeffects.so\n')
                 result = self.run_script(script, env)
-                self.assertEqual('legacy-armv7\n' if case == 'ok' else '', result.stdout)
-                self.assertEqual(case == 'ok', result.returncode == 0, result.stderr)
+                expected = case in ('ok', 'multiple_clients')
+                self.assertEqual('legacy-armv7\n' if expected else '', result.stdout)
+                self.assertEqual(expected, result.returncode == 0, result.stderr)
 
 
 class LegacyPackagingTests(unittest.TestCase):
