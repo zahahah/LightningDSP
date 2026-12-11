@@ -290,19 +290,40 @@ esac
             self.assertTrue(calls.exists())
 
     def test_unverified_firmware_actions_never_execute(self):
-        substitutions = [('stop vendor.audio-hal-aidl', 'restart vendor.audio-hal-aidl'),
-                         ('stop vendor.audio-hal-aidl', 'stop zygote'),
-                         ('start vendor.audio-hal-aidl', 'start zygote'),
-                         ('setprop sys.audio.restart.hal 0', 'exec /data/unknown'),
-                         ('property:sys.audio.restart.hal=1', 'property:sys.audio.restart.hal=1 && property:test=1')]
-        for before, after in substitutions:
+        substitutions = [('stop vendor.audio-hal-aidl', 'restart vendor.audio-hal-aidl', 'unsupported_action'),
+                         ('stop vendor.audio-hal-aidl', 'stop zygote', 'unsupported_action'),
+                         ('start vendor.audio-hal-aidl', 'start zygote', 'start_order_mismatch'),
+                         ('setprop sys.audio.restart.hal 0', 'exec /data/unknown', 'unsupported_action'),
+                         ('property:sys.audio.restart.hal=1', 'property:sys.audio.restart.hal=1 && property:test=1', 'conditional_trigger'),
+                         ('    setprop sys.audio.restart.hal 0', '    setprop sys.audio.restart.hal 0\nrestart audioserver', 'unsupported_action'),
+                         ('    setprop sys.audio.restart.hal 0', '', 'missing_property_reset')]
+        for before, after, detail in substitutions:
             with self.subTest(after=after), tempfile.TemporaryDirectory() as tmp:
                 _, script, calls, rc, env = self.fixture(Path(tmp))
                 rc.write_text(rc.read_text().replace(before, after))
                 result = self.run_script(script, env)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn('firmware_handler_not_verified', result.stdout)
+                self.assertIn(f'detail={detail} restart=not_requested', result.stdout)
                 self.assertFalse(calls.exists())
+
+    def test_qti_handler_does_not_require_indentation_or_a_samsung_hal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, script, calls, rc, env = self.fixture(Path(tmp))
+            rc.write_text(
+                'on property:sys.audio.restart.hal=1\n'
+                'stop vendor.audio-hal-aidl\n'
+                'start vendor.audio-hal-aidl\n'
+                'setprop sys.audio.restart.hal 0\n'
+                '  on init\n'
+                'mkdir /dev/socket/audioserver\n'
+            )
+            check = self.run_script(script, env, '--check')
+            self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+            self.assertFalse(calls.exists())
+            result = self.run_script(script, env)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(calls.read_text(), 'sys.audio.restart.hal 1\n')
 
     def test_duplicate_or_missing_handler_is_blocked(self):
         for duplicate in (False, True):

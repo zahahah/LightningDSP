@@ -245,7 +245,8 @@ while IFS= read -r rc; do
     $1 == "on" && $2 == "property:sys.audio.restart.hal=1" {
         print "@handler"; active=1; if (NF != 2) print "@unsupported_condition"; next
     }
-    active && /^[^ \t]/ { active=0 }
+    # init uses section keywords, not indentation, to end an action.
+    $1 == "on" || $1 == "service" || $1 == "import" { active=0; next }
     active && NF { $1=$1; print }
     ' "$rc" >>"$work/handler"
 done <"$work/rc-files"
@@ -270,18 +271,34 @@ case "$owner" in ''|*[!a-zA-Z0-9_.:-]*) finish 'BLOCKED reason=factory_init_serv
 # Accept only a bounded, ordered stop/start pair list and the final property
 # reset. Reject restart, exec, class_stop, unrelated services and extra actions.
 awk -v owner="$owner" '
+function reject(reason) { if (!bad) bad=reason }
 $0 == "@handler" { next }
+$0 == "@unsupported_condition" { reject("conditional_trigger"); next }
 NF == 2 && $1 == "stop" && $2 ~ /^[a-zA-Z0-9_.:-]*audio[a-zA-Z0-9_.:-]*$/ && $2 != "audioserver" {
-    if (starting || reset || seen[$2]++ || n >= 16) bad=1
+    if (starting || reset || seen[$2]++ || n >= 16) reject("invalid_stop_sequence")
     stops[++n]=$2; if ($2 == owner) owns=1; next
 }
-NF == 2 && $1 == "start" { starting=1; if (reset || $2 != stops[++j]) bad=1; next }
+NF == 2 && $1 == "start" { starting=1; if (reset || $2 != stops[++j]) reject("start_order_mismatch"); next }
 NF == 3 && $1 == "setprop" && $2 == "sys.audio.restart.hal" && $3 == "0" {
-    if (reset++ || n != j || !starting) bad=1; next
+    if (reset++ || n != j || !starting) reject("invalid_property_reset"); next
 }
-{ bad=1 }
-END { if (bad || n == 0 || n != j || reset != 1 || !owns) exit 1; for (i=1; i<=n; i++) print stops[i] }
-' "$work/handler" >"$work/handler-services" || finish 'BLOCKED reason=firmware_handler_not_verified'
+{ reject("unsupported_action") }
+END {
+    if (n == 0) reject("no_hal_stop")
+    if (n != j) reject("unpaired_hal_actions")
+    if (reset != 1) reject("missing_property_reset")
+    if (!owns) reject("factory_not_targeted")
+    if (bad) { print bad; exit 1 }
+    for (i=1; i<=n; i++) print stops[i]
+}
+' "$work/handler" >"$work/handler-services" || {
+    detail=$(cat "$work/handler-services" 2>/dev/null)
+    case "$detail" in
+        conditional_trigger|invalid_stop_sequence|start_order_mismatch|invalid_property_reset|unsupported_action|no_hal_stop|unpaired_hal_actions|missing_property_reset|factory_not_targeted) ;;
+        *) detail=parse_error ;;
+    esac
+    finish "BLOCKED reason=firmware_handler_not_verified detail=$detail restart=not_requested"
+}
 : >"$work/targets"
 while IFS= read -r service; do
     running "$service" || continue
