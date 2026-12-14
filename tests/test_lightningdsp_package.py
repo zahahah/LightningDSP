@@ -206,6 +206,15 @@ class LightningDSPPackageTests(unittest.TestCase):
         self.assertNotIn('JDSP_banner.png', package.payloads())
         self.assertNotIn('LightningDSP_banner.png', package.payloads())
 
+    def test_control_helper_has_a_runtime_copy_outside_installer_cleanup_tree(self):
+        entries = package.payloads()
+        self.assertIn(package.RUNTIME_HELPER, entries)
+        self.assertEqual(entries[package.RUNTIME_HELPER], 0o100755)
+        packaged_source = package.payload_source(ROOT, package.RUNTIME_HELPER)
+        provenance_source = ROOT / package.HELPER
+        self.assertEqual(packaged_source, provenance_source)
+        self.assertEqual(packaged_source.read_bytes(), provenance_source.read_bytes())
+
     def test_experimental_distribution_is_exact_branch_and_source_bound(self):
         manifest = {'appSource': {'branch': 'global-output-experiment'}}
         with patch.object(package, 'VERSION', 'v6.7.1-focused-session-test-42'):

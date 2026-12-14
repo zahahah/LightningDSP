@@ -124,7 +124,7 @@ native_diagnostics() {
         diagnostic_status="$LOGDIR/aidl-recovery-native-status.txt"
     fi
     helper=${LDSP_CONTROL_HELPER:-/vendor/bin/ldspctl}
-    if [ -x "$helper" ] && cmp -s "$helper" "$MODPATH/common/files/control/arm64-v8a/ldspctl"; then
+    if [ -x "$helper" ] && cmp -s "$helper" "$MODPATH/system/vendor/bin/ldspctl"; then
         "${LDSP_TIMEOUT_BIN:-/system/bin/timeout}" 3 "$helper" probe >"$diagnostic_probe" 2>&1
         "${LDSP_TIMEOUT_BIN:-/system/bin/timeout}" 3 "$helper" status >"$diagnostic_status" 2>&1
         return
@@ -250,6 +250,14 @@ while IFS= read -r rc; do
     active && NF { $1=$1; print }
     ' "$rc" >>"$work/handler"
 done <"$work/rc-files"
+# Snapshot service liveness once, using the properties init itself exposes.
+# This keeps the validator's decision consistent across all handler targets.
+"$GETPROP_BIN" 2>/dev/null | awk -F '[][]' '
+    $2 ~ /^init[.]svc[.]/ && $4 == "running" {
+        sub(/^init[.]svc[.]/, "", $2)
+        print $2
+    }
+' >"$work/live"
 # Resolve only an unambiguous override declaration. Real init import order
 # remains authoritative; the selected executable must match the live PID below.
 # Multiple overrides and duplicate base declarations remain ambiguous.
@@ -268,40 +276,80 @@ owner=$(awk -v exe="$owner_exe" '$2 == exe && $3 == "audioserver" { print $1 }' 
 case "$owner" in ''|*[!a-zA-Z0-9_.:-]*) finish 'BLOCKED reason=factory_init_service_not_unique' ;; esac
 [ "$(awk -v svc="$owner" '$1 == svc { n++ } END { print n+0 }' "$work/services")" = 1 ] && running "$owner" || finish 'BLOCKED reason=factory_init_service_not_running'
 [ "$(grep -c '^@handler$' "$work/handler")" = 1 ] || finish 'BLOCKED reason=firmware_handler_not_unique'
-# Accept only a bounded, ordered stop/start pair list and the final property
-# reset. Reject restart, exec, class_stop, unrelated services and extra actions.
-awk -v owner="$owner" '
+# Parse the firmware action as data only. Some init blocks mention legacy
+# service names that are not declared in the loaded rc files; init treats
+# those stop/start requests as unknown services, so they must not prevent
+# validating the real, declared audio services in the same action.
+awk -v owner="$owner" -v svcf="$work/services" -v livef="$work/live" '
 function reject(reason) { if (!bad) bad=reason }
+BEGIN {
+    while ((getline line < svcf) > 0) {
+        split(line, fields, " ")
+        if (fields[1] != "") defined[fields[1]] = 1
+    }
+    while ((getline line < livef) > 0) if (line != "") live[line] = 1
+}
 $0 == "@handler" { next }
 $0 == "@unsupported_condition" { reject("conditional_trigger"); next }
-NF == 2 && $1 == "stop" && $2 ~ /^[a-zA-Z0-9_.:-]*audio[a-zA-Z0-9_.:-]*$/ && $2 != "audioserver" {
-    if (starting || reset || seen[$2]++ || n >= 16) reject("invalid_stop_sequence")
-    stops[++n]=$2; if ($2 == owner) owns=1; next
+NF == 2 && $1 == "stop" {
+    operations++
+    if (operations > 48 || reset || started_phase || $2 !~ /^[a-zA-Z0-9_.:-]+$/) {
+        reject("invalid_stop_sequence"); next
+    }
+    if (!($2 in defined)) next
+    if ($2 !~ /^[a-zA-Z0-9_.:-]*audio[a-zA-Z0-9_.:-]*$/ || $2 == "audioserver") {
+        reject("unsupported_action"); next
+    }
+    if ($2 in stopped || n >= 24) { reject("invalid_stop_sequence"); next }
+    stopped[$2] = 1
+    stops[++n] = $2
+    if ($2 == owner) owns = 1
+    next
 }
-NF == 2 && $1 == "start" { starting=1; if (reset || $2 != stops[++j]) reject("start_order_mismatch"); next }
+NF == 2 && $1 == "start" {
+    operations++
+    started_phase = 1
+    if (operations > 48 || reset || $2 !~ /^[a-zA-Z0-9_.:-]+$/) {
+        reject("invalid_start_sequence"); next
+    }
+    if (!($2 in defined)) next
+    if ($2 !~ /^[a-zA-Z0-9_.:-]*audio[a-zA-Z0-9_.:-]*$/ || $2 == "audioserver") {
+        reject("unsupported_action"); next
+    }
+    if (!($2 in stopped)) { reject("start_without_stop"); next }
+    if ($2 in started) { reject("duplicate_start"); next }
+    started[$2] = 1
+    if ($2 == owner) owns_started = 1
+    next
+}
 NF == 3 && $1 == "setprop" && $2 == "sys.audio.restart.hal" && $3 == "0" {
-    if (reset++ || n != j || !starting) reject("invalid_property_reset"); next
+    if (reset++ || n == 0) reject("invalid_property_reset")
+    next
 }
 { reject("unsupported_action") }
 END {
     if (n == 0) reject("no_hal_stop")
-    if (n != j) reject("unpaired_hal_actions")
     if (reset != 1) reject("missing_property_reset")
     if (!owns) reject("factory_not_targeted")
+    if (!owns_started) reject("factory_not_restarted")
+    for (i = 1; i <= n; i++) {
+        service = stops[i]
+        if ((service in live) && !(service in started)) reject("live_stop_not_restarted")
+    }
     if (bad) { print bad; exit 1 }
-    for (i=1; i<=n; i++) print stops[i]
+    for (i = 1; i <= n; i++) print stops[i]
 }
 ' "$work/handler" >"$work/handler-services" || {
     detail=$(cat "$work/handler-services" 2>/dev/null)
     case "$detail" in
-        conditional_trigger|invalid_stop_sequence|start_order_mismatch|invalid_property_reset|unsupported_action|no_hal_stop|unpaired_hal_actions|missing_property_reset|factory_not_targeted) ;;
+        conditional_trigger|invalid_stop_sequence|invalid_start_sequence|invalid_property_reset|unsupported_action|no_hal_stop|missing_property_reset|factory_not_targeted|factory_not_restarted|live_stop_not_restarted|start_without_stop|duplicate_start) ;;
         *) detail=parse_error ;;
     esac
     finish "BLOCKED reason=firmware_handler_not_verified detail=$detail restart=not_requested"
 }
 : >"$work/targets"
 while IFS= read -r service; do
-    running "$service" || continue
+    grep -Fxq "$service" "$work/live" || continue
     exe=$(awk -v svc="$service" '$1 == svc { print $2 }' "$work/services")
     if [ -z "$apex_config" ] || [ "$exe" != "$owner_exe" ]; then
         case "$exe" in /vendor/bin/*audio*|/odm/bin/*audio*|/system/bin/*audio*|/system_ext/bin/*audio*) ;; *) finish "BLOCKED reason=handler_target_not_verified service=$service" ;; esac

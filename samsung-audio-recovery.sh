@@ -92,7 +92,7 @@ snapshot() {
 native_diagnostics() {
     # Probe/status are evidence, not success criteria for the LOADED state.
     helper=${LDSP_CONTROL_HELPER:-/vendor/bin/ldspctl}
-    if [ -x "$helper" ] && cmp -s "$helper" "$MODPATH/common/files/control/arm64-v8a/ldspctl"; then
+    if [ -x "$helper" ] && cmp -s "$helper" "$MODPATH/system/vendor/bin/ldspctl"; then
         "${LDSP_TIMEOUT_BIN:-/system/bin/timeout}" 3 "$helper" probe \
             >"$LOGDIR/samsung-audio-recovery-probe.txt" 2>&1
         "${LDSP_TIMEOUT_BIN:-/system/bin/timeout}" 3 "$helper" status \

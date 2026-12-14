@@ -27,6 +27,7 @@ PROVENANCE = 'native-control/ldsp-build-provenance.json'
 NOTICES = 'native-control/ldsp-NOTICES.txt'
 DRIVER = 'common/files/dual-entry-arm64/lightningdsplib.so'
 HELPER = 'common/files/control/arm64-v8a/ldspctl'
+RUNTIME_HELPER = 'system/vendor/bin/ldspctl'
 APP = 'common/files/LightningDSP.apk'
 LEGACY_MANIFEST = 'native-control/legacy-candidate.json'
 LEGACY_DRIVERS = {
@@ -232,6 +233,9 @@ def payloads(root=ROOT):
         else:
             new = rename.get(old, old)
         result[new] = mode
+    # common/ is removed after installation. Keep a runtime copy in the
+    # module's mounted vendor tree for integrity checks and recovery probes.
+    result[RUNTIME_HELPER] = 0o100755
     extra = {
         'LIGHTNINGDSP-CONTROL.md': 0o100644,
         'effect-host.sh': 0o100755,
@@ -267,6 +271,10 @@ def payloads(root=ROOT):
     return result
 
 
+def payload_source(root, name):
+    return root / (HELPER if name == RUNTIME_HELPER else name)
+
+
 def verify_distribution_branch(branch, manifest):
     experimental = '-test-' in VERSION
     if branch in ('master', 'ldsp-rebrand') and not experimental:
@@ -286,7 +294,7 @@ def build(output, root=ROOT):
     entries = payloads(root)
     with ZipFile(output, 'w', compression=ZIP_STORED) as archive:
         for name, mode in sorted(entries.items()):
-            path = root / name
+            path = payload_source(root, name)
             if not path.is_file():
                 raise ValueError('Missing distributable payload: ' + name)
             info = ZipInfo(name, (2020, 1, 1, 0, 0, 0))

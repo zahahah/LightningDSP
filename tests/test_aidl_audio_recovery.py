@@ -80,7 +80,12 @@ cp "{lib}" "{init}{driver}"
         calls = root / 'reload.calls'
         self.executable(bin_dir / 'id', 'echo "${MOCK_UID:-0}"\n')
         self.executable(bin_dir / 'flock', 'exit "${MOCK_LOCK_FAILURE:-0}"\n')
-        self.executable(bin_dir / 'getprop', f'''case "$1" in
+        self.executable(bin_dir / 'getprop', f'''if [ "$#" -eq 0 ]; then
+  printf '[init.svc.vendor.audio-hal-aidl]: [running]\\n'
+  printf '[init.svc.vendor.secaudiohal-aidl]: [running]\\n'
+  exit 0
+fi
+case "$1" in
 ro.audio.ignore_effects) echo "${{MOCK_IGNORE_EFFECTS:-false}}" ;;
 sys.audio.restart.hal) if [ -e "{calls}" ]; then echo "${{MOCK_PROPERTY_AFTER:-0}}"; else echo "${{MOCK_PROPERTY:-0}}"; fi ;;
 init.svc.vendor.audio-hal-aidl|init.svc.vendor.secaudiohal-aidl|init.svc.audioserver) echo running ;;
@@ -223,7 +228,7 @@ esac
             module, script, calls, _, env = self.fixture(root)
             (module / 'logs/audio-hal-reload-aidl.boot-id').write_text('boot-1\n')
             (root / 'proc/101/maps').write_text('/vendor/lib64/soundfx/lightningdsplib.so\n')
-            helper = module / 'common/files/control/arm64-v8a/ldspctl'
+            helper = module / 'system/vendor/bin/ldspctl'
             helper.parent.mkdir(parents=True)
             self.executable(helper, 'echo LDSPCTL:OK:ready=1:protocol=3:contexts=1:writable=1:publication=3\n')
             timeout = self.executable(root / 'bin/timeout', 'shift; exec "$@"\n')
@@ -291,8 +296,8 @@ esac
 
     def test_unverified_firmware_actions_never_execute(self):
         substitutions = [('stop vendor.audio-hal-aidl', 'restart vendor.audio-hal-aidl', 'unsupported_action'),
-                         ('stop vendor.audio-hal-aidl', 'stop zygote', 'unsupported_action'),
-                         ('start vendor.audio-hal-aidl', 'start zygote', 'start_order_mismatch'),
+                         ('stop vendor.audio-hal-aidl', 'stop vendor.audio-hal-aidl unexpected', 'unsupported_action'),
+                         ('start vendor.audio-hal-aidl', 'start audio_parameter_parser_service', 'factory_not_restarted'),
                          ('setprop sys.audio.restart.hal 0', 'exec /data/unknown', 'unsupported_action'),
                          ('property:sys.audio.restart.hal=1', 'property:sys.audio.restart.hal=1 && property:test=1', 'conditional_trigger'),
                          ('    setprop sys.audio.restart.hal 0', '    setprop sys.audio.restart.hal 0\nrestart audioserver', 'unsupported_action'),
@@ -324,6 +329,41 @@ esac
             result = self.run_script(script, env)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual(calls.read_text(), 'sys.audio.restart.hal 1\n')
+
+    def test_qti_handler_ignores_undefined_legacy_services_but_restarts_declared_live_services(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, script, calls, rc, env = self.fixture(Path(tmp))
+            rc.write_text(
+                'on property:sys.audio.restart.hal=1\n'
+                'stop vendor.agm-1-0\n'
+                'stop vendor.audio-hal-2-0\n'
+                'stop audio-hal-2-0\n'
+                'stop vendor.audio-hal-aidl\n'
+                'stop audio_parameter_parser_service\n'
+                'stop vendor.secaudiohal-aidl\n'
+                'start vendor.secaudiohal-aidl\n'
+                'start audio_parameter_parser_service\n'
+                'start vendor.audio-hal-aidl\n'
+                'setprop sys.audio.restart.hal 0\n'
+            )
+            result = self.run_script(script, env)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn('LOADED factory_service=vendor.audio-hal-aidl', result.stdout)
+            self.assertEqual(calls.read_text(), 'sys.audio.restart.hal 1\n')
+
+    def test_live_factory_must_be_restarted_even_when_other_services_are_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, script, calls, rc, env = self.fixture(Path(tmp))
+            rc.write_text(
+                'on property:sys.audio.restart.hal=1\n'
+                'stop vendor.legacy-audio-hal\n'
+                'stop vendor.audio-hal-aidl\n'
+                'start vendor.legacy-audio-hal\n'
+                'setprop sys.audio.restart.hal 0\n'
+            )
+            result = self.run_script(script, env)
+            self.assertIn('detail=factory_not_restarted restart=not_requested', result.stdout)
+            self.assertFalse(calls.exists())
 
     def test_duplicate_or_missing_handler_is_blocked(self):
         for duplicate in (False, True):
@@ -357,7 +397,7 @@ esac
             root = Path(tmp)
             module, script, calls, _, env = self.fixture(root)
             (root / 'proc/101/maps').write_text('/vendor/lib64/soundfx/lightningdsplib.so\n')
-            helper = module / 'common/files/control/arm64-v8a/ldspctl'
+            helper = module / 'system/vendor/bin/ldspctl'
             helper.parent.mkdir(parents=True)
             self.executable(helper, 'echo LDSPCTL:OK:ready=1:protocol=3:contexts=1:writable=1:publication=3\n')
             timeout = self.executable(root / 'bin/timeout', 'shift; exec "$@"\n')

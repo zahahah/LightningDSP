@@ -28,10 +28,14 @@ apply_policy() {
 case "$MODE" in
 prepare)
     [ -f "$MODPATH/.AIDL" ] || exit 0
-    source="$MODPATH/common/files/control/arm64-v8a/ldspctl"
+    source="$MODPATH/system/vendor/bin/ldspctl"
+    legacy_source="$MODPATH/common/files/control/arm64-v8a/ldspctl"
+    [ -f "$source" ] || source="$legacy_source"
     if [ -f "$source" ]; then
         mkdir -p "$VENDOR/bin"
-        cp "$source" "$VENDOR/bin/ldspctl" || exit 1
+        if [ "$source" != "$VENDOR/bin/ldspctl" ]; then
+            cp "$source" "$VENDOR/bin/ldspctl" || exit 1
+        fi
         chmod 0755 "$VENDOR/bin/ldspctl" || exit 1
         chcon u:object_r:vendor_file:s0 "$VENDOR/bin/ldspctl" 2>/dev/null || true
     fi
