@@ -41,16 +41,95 @@ ui_print() {
 
 log() { echo "$1" >> "$LOGFILE"; }
 
+# Only observe/cancel the wait, never kill Package Manager or a system service.
+# Redirect every worker descriptor so a detached Binder call cannot hold the
+# flash console (or a command-substitution pipe) open after we stop waiting.
+app_pm_wait() {
+	local limit="$1" work worker listener elapsed result
+	shift
+	work=$(mktemp -d "${TMPDIR:-/data/local/tmp}/ldsp-app-wait.XXXXXX" 2>/dev/null) ||
+		work=$(mktemp -d "/data/local/tmp/ldsp-app-wait.XXXXXX" 2>/dev/null) || {
+			log "APP_UPDATE_UNCERTAIN: cannot create temporary wait directory."
+			return 125
+		}
+	chmod 700 "$work"
+	(
+		# Package Manager may run in system_server, which cannot write to
+		# installer-owned files under /dev/tmp. Give it a pipe instead and
+		# let this root shell write the captured result to our private file.
+		pm_output=$($PM_CMD "$@" 2>&1)
+		pm_result=$?
+		printf '%s\n' "$pm_output" >"$work/output"
+		printf '%s\n' "$pm_result" >"$work/result.tmp"
+		mv -f "$work/result.tmp" "$work/result"
+		[ ! -e "$work/detached" ] || rm -rf "$work"
+	) </dev/null >/dev/null 2>&1 &
+	worker=$!
+	listener=""
+	if [ "${LDSP_FLASH_INSTALL:-0}" = 1 ] && [ "${LDSP_APP_WAIT_KEYS:-1}" = 1 ] && [ -x "$GETEVENT_BIN" ]; then
+		"$GETEVENT_BIN" -lq </dev/null >"$work/keys" 2>/dev/null &
+		listener=$!
+	fi
+	elapsed=0
+	while [ ! -f "$work/result" ]; do
+		if [ -n "$listener" ] && grep -qE 'KEY_VOLUMEDOWN[[:space:]]+DOWN' "$work/keys" 2>/dev/null; then
+			log "APP_UPDATE_WAIT: volume-down skip requested."
+			break
+		fi
+		[ "$elapsed" -lt "$limit" ] || break
+		sleep 1
+		elapsed=$((elapsed + 1))
+	done
+	if [ -n "$listener" ]; then
+		kill "$listener" 2>/dev/null
+		wait "$listener" 2>/dev/null
+	fi
+	if [ -f "$work/result" ]; then
+		result=$(cat "$work/result")
+		log "APP_UPDATE_WAIT: package command completed with status=$result."
+		cat "$work/output"
+		wait "$worker" 2>/dev/null
+		rm -rf "$work"
+		return "$result"
+	fi
+	# The Binder request may still complete: do not retry, uninstall, or delete
+	# the staged APK that Package Manager may not have opened yet.
+	touch "$work/detached"
+	ui_print "   Skipped waiting for the app update. Android may still finish it." >&2
+	ui_print "   If needed, install the APK manually from /sdcard/LightningDSP.apk" >&2
+	log "APP_UPDATE_UNCERTAIN: wait skipped or exceeded ${limit}s; no retry or uninstall requested."
+	return 125
+}
+
+app_pm_query() {
+	local output result
+	# Once an explicitly confirmed migration starts, never interrupt its
+	# backup/ownership queries with the optional-update skip mechanism.
+	if [ "${LDSP_APP_MIGRATION:-0}" = 1 ]; then
+		$PM_CMD "$@"
+		return $?
+	fi
+	output=$(app_pm_wait "${LDSP_PM_QUERY_SECONDS:-15}" "$@")
+	result=$?
+	# A query timeout must not be interpreted as an absent package/profile.
+	if [ "$result" -ne 0 ]; then
+		log "Package query unavailable (status=$result); app update deferred without changing installed apps."
+		touch "$MODPATH/.app-update-uncertain"
+		exit 125
+	fi
+	printf '%s\n' "$output"
+}
+
 package_installed() {
-	$PM_CMD list packages 2>/dev/null | grep -Fqx "package:$PKG"
+	app_pm_query list packages 2>/dev/null | grep -Fqx "package:$PKG"
 }
 
 legacy_package_installed() {
-	$PM_CMD list packages 2>/dev/null | grep -Fqx "package:$LEGACY_PKG"
+	app_pm_query list packages 2>/dev/null | grep -Fqx "package:$LEGACY_PKG"
 }
 
 get_users() {
-	$PM_CMD list users 2>/dev/null | grep -o '{[0-9]*' | grep -o '[0-9]*'
+	app_pm_query list users 2>/dev/null | grep -o '{[0-9]*' | grep -o '[0-9]*'
 }
 
 install_for_users() {
@@ -81,10 +160,12 @@ install_for_users() {
 	esac
 
 	for USER_ID in $INSTALL_USERS; do
-		OUTPUT=$($PM_CMD install --user "$USER_ID" -r -g $INSTALL_VISIBILITY_FLAG "$TEMP_INSTALL_PATH" 2>&1)
+		OUTPUT=$(app_pm_wait "${LDSP_PM_INSTALL_SECONDS:-90}" install --user "$USER_ID" -r -g $INSTALL_VISIBILITY_FLAG "$TEMP_INSTALL_PATH" 2>&1)
 		RESULT=$?
 		log "Install result (User $USER_ID): $OUTPUT (Code: $RESULT)"
-		if echo "$OUTPUT" | grep -qiE 'INSTALL_FAILED_UPDATE_INCOMPATIBLE|signatures do not match|signature.*match'; then
+		if [ "$RESULT" -eq 125 ]; then
+			return 125
+		elif echo "$OUTPUT" | grep -qiE 'INSTALL_FAILED_UPDATE_INCOMPATIBLE|signatures do not match|signature.*match'; then
 			log "SIGNATURE_MISMATCH user=$USER_ID"
 			rm -f "$TEMP_INSTALL_PATH"
 			return 2
@@ -300,7 +381,16 @@ fi
 
 # The package ID changed from james.dsp to com.lightning.dsp. Migrate only
 # during the explicit module-flash installer, never from the boot service.
-if [ "${LDSP_FLASH_INSTALL:-0}" = 1 ] && legacy_package_installed; then
+rm -f "$MODPATH/.app-update-uncertain"
+LEGACY_PRESENT=0
+legacy_package_installed && LEGACY_PRESENT=1
+[ ! -e "$MODPATH/.app-update-uncertain" ] || {
+	ui_print "   App update deferred. Install /sdcard/LightningDSP.apk manually if needed."
+	exit 125
+}
+if [ "${LDSP_FLASH_INSTALL:-0}" = 1 ] && [ "$LEGACY_PRESENT" = 1 ]; then
+	LDSP_APP_WAIT_KEYS=0
+	LDSP_APP_MIGRATION=1
 	if remove_legacy_app_for_users; then
 		if install_for_users "$APK_SOURCE" "$(get_users)"; then
 			log "Legacy package removed and LightningDSP installed."
@@ -315,7 +405,13 @@ if [ "${LDSP_FLASH_INSTALL:-0}" = 1 ] && legacy_package_installed; then
 	exit 0
 fi
 
-if package_installed; then
+APP_PRESENT=0
+package_installed && APP_PRESENT=1
+[ ! -e "$MODPATH/.app-update-uncertain" ] || {
+	ui_print "   App update deferred. Install /sdcard/LightningDSP.apk manually if needed."
+	exit 125
+}
+if [ "$APP_PRESENT" = 1 ]; then
 	if [ "${LDSP_FLASH_INSTALL:-0}" != 1 ]; then
 		if [ -e "$DATA_BACKUP_DIR/restore-pending" ]; then
 			restore_app_data || log "Pending app-data restore remains available for retry."
@@ -326,14 +422,23 @@ if package_installed; then
 	fi
 
 	USERS=$(get_users)
+	[ ! -e "$MODPATH/.app-update-uncertain" ] || {
+		ui_print "   App update deferred. Install /sdcard/LightningDSP.apk manually if needed."
+		exit 125
+	}
 	install_for_users "$APK_SOURCE" "$USERS"
 	INSTALL_RESULT=$?
 	if [ "$INSTALL_RESULT" -eq 0 ]; then
 		log "Updated installed app in place (Package Manager accepted the existing signing identity)."
 		ui_print "   Existing com.lightning.dsp app updated in place"
+	elif [ "$INSTALL_RESULT" -eq 125 ]; then
+		ui_print "   Continuing module installation without waiting for the app update"
+		ui_print "   Android may still finish it. If needed, install /sdcard/LightningDSP.apk manually."
 	elif [ "$INSTALL_RESULT" -eq 2 ]; then
+		LDSP_APP_WAIT_KEYS=0
 		ui_print "   Installed app has a different signing certificate."
 		if wait_for_replacement_choice; then
+			LDSP_APP_MIGRATION=1
 			ui_print "   Confirmed: removing existing com.lightning.dsp before installing ThePBone app"
 			log "User confirmed uninstall with volume down."
 			BACKUP_READY=0

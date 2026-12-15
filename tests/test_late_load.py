@@ -517,6 +517,7 @@ exit 1
                 "PATH": f"{mocks}:{os.environ['PATH']}",
                 "LDSP_TEMP_INSTALL_PATH": str(temp_apk),
                 "LDSP_FLASH_INSTALL": "1",
+                "LDSP_APP_WAIT_KEYS": "0",
                 "LDSP_DATA_ROOT": str(module.parent / "data"),
                 "LDSP_DATA_BACKUP_DIR": str(module / ".ldsp-appdata-migration"),
                 "MOCK_PM_LOG": str(module.parent / "pm.log"),

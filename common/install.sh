@@ -192,7 +192,7 @@ fi
 
 ui_print " "
 ui_print "- UI installation -"
-ui_print "   Installing LightningDSP 1.7.6 root universal app"
+ui_print "   Installing LightningDSP 1.7.7 root universal app"
 ui_print "   APK uses the current maintainer signing key"
 ui_print "   Same-signature apps are updated in place"
 ui_print "   Different signatures require explicit volume-key confirmation"
@@ -264,17 +264,12 @@ cp -f "$MODPATH/LightningDSP.apk" /storage/emulated/0/LightningDSP.apk
 # On recovery or when Package Manager is unavailable, service.sh retries safely.
 chmod +x "$MODPATH/lightningdsp_app.sh"
 if command -v cmd >/dev/null 2>&1; then
-  APP_PACKAGE_LIST=$(cmd package list packages 2>/dev/null)
   APP_PM="cmd package"
 else
-  APP_PACKAGE_LIST=$(pm list packages 2>/dev/null)
   APP_PM="pm"
 fi
-if echo "$APP_PACKAGE_LIST" | grep -Fqx "package:com.lightning.dsp" ||
-	echo "$APP_PACKAGE_LIST" | grep -Fqx "package:james.dsp"; then
-  ui_print "   Checking whether the installed app can be safely updated..."
-  MODPATH="$MODPATH" LDSP_FLASH_INSTALL=1 LDSP_PM_CMD="$APP_PM" sh "$MODPATH/lightningdsp_app.sh"
-else
-  ui_print "   No installed app detected; first install will run after boot"
-fi
+ui_print "   Press Volume Down to skip waiting for the app update and continue installing the module."
+ui_print "   You may need to install the app manually."
+ui_print "   Checking whether the installed app can be safely updated..."
+MODPATH="$MODPATH" LDSP_FLASH_INSTALL=1 LDSP_PM_CMD="$APP_PM" sh "$MODPATH/lightningdsp_app.sh"
 [ "$API" -gt 29 ] && { ui_print "   Enabling hidden api policy"; settings put global hidden_api_policy 1 2>/dev/null; }
