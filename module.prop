@@ -1,7 +1,7 @@
 id=ainur_lightningdsp
 name=LightningDSP Manager
-version=v6.7.7
-versionCode=231
+version=v6.7.8-fusion-idle-test-1
+versionCode=232
 author=lightning zahah
 description=LightningDSP, your audio pocket knife: ARM64 AIDL/AELI effect driver; ldsp.control v3 with legacy fallback
 support=https://forum.xda-developers.com/android/apps-games/app-reformed-dsp-manager-t3607970

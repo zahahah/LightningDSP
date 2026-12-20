@@ -1,0 +1,41 @@
+name: Fusion idle test module ZIP
+
+on:
+  push:
+    branches: [test/issue-5-fusion-idle]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.repository == 'zahahah/LightningDSP'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify and package the signed module
+        run: |
+          export PYTHONDONTWRITEBYTECODE=1
+          export LDSP_READELF="$(command -v llvm-readelf)"
+          python3 -m unittest discover -s tests -p test_lightningdsp_package.py -v
+          python3 tools/package_lightningdsp.py
+          cd dist
+          sha256sum -c LightningDSP-v6.7.8-fusion-idle-test-1.zip.sha256
+          unzip -tq LightningDSP-v6.7.8-fusion-idle-test-1.zip
+      - name: Upload the installable ZIP without a wrapper
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+          path: dist/LightningDSP-v6.7.8-fusion-idle-test-1.zip

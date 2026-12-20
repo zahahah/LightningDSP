@@ -30,8 +30,8 @@ class LightningDSPPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             outputs = [Path(tmp) / 'one.zip', Path(tmp) / 'two.zip']
             with patch.object(package, 'verify_candidate', return_value={
-                    'appSource': {'branch': 'master'}}), \
-                    patch.object(package.subprocess, 'check_output', return_value='master'):
+                    'appSource': {'branch': 'fix/issue-5-fusion-idle-suspend', 'commit': package.APP_SOURCE_COMMIT}}), \
+                    patch.object(package.subprocess, 'check_output', return_value='test/issue-5-fusion-idle'):
                 hashes = [package.build(output, ROOT) for output in outputs]
 
             self.assertEqual(outputs[0].read_bytes(), outputs[1].read_bytes())
@@ -214,6 +214,16 @@ class LightningDSPPackageTests(unittest.TestCase):
         provenance_source = ROOT / package.HELPER
         self.assertEqual(packaged_source, provenance_source)
         self.assertEqual(packaged_source.read_bytes(), provenance_source.read_bytes())
+
+    def test_fusion_idle_test_cannot_use_stable_branch_or_unpinned_app(self):
+        branch = 'test/issue-5-fusion-idle'
+        manifest = {'appSource': {'branch': 'fix/issue-5-fusion-idle-suspend',
+                                  'commit': package.APP_SOURCE_COMMIT}}
+        package.verify_distribution_branch(branch, manifest)
+        with self.assertRaises(ValueError):
+            package.verify_distribution_branch('master', manifest)
+        with self.assertRaises(ValueError):
+            package.verify_distribution_branch(branch, {'appSource': {'branch': 'master'}})
 
     def test_experimental_distribution_is_exact_branch_and_source_bound(self):
         manifest = {'appSource': {'branch': 'global-output-experiment'}}
