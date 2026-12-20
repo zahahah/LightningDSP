@@ -26,7 +26,16 @@ jobs:
       - name: Verify and package the signed module
         run: |
           export PYTHONDONTWRITEBYTECODE=1
-          export LDSP_READELF="$(command -v llvm-readelf)"
+          # Ubuntu runners may have LLVM tools only under the Android NDK.
+          shopt -s nullglob
+          candidates=("${ANDROID_HOME:?}/ndk/"*/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf /usr/bin/llvm-readelf /usr/bin/llvm-readelf-[0-9]*)
+          for candidate in "${candidates[@]}"; do
+            if [[ -x "$candidate" ]]; then
+              export LDSP_READELF="$candidate"
+              break
+            fi
+          done
+          test -n "${LDSP_READELF:-}"
           python3 -m unittest discover -s tests -p test_lightningdsp_package.py -v
           python3 tools/package_lightningdsp.py
           cd dist
