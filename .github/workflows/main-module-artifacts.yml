@@ -37,7 +37,14 @@ jobs:
           done
       - name: Verify and package the signed candidate
         run: |
-          export LDSP_READELF="$(command -v llvm-readelf || command -v readelf)"
+          shopt -s nullglob
+          for candidate in "$ANDROID_HOME/ndk/"*/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf /usr/bin/llvm-readelf /usr/bin/llvm-readelf-[0-9]*; do
+            if [[ -x "$candidate" ]]; then
+              export LDSP_READELF="$candidate"
+              break
+            fi
+          done
+          test -n "${LDSP_READELF:-}"
           python3 tools/package_lightningdsp.py
           cp "docs/release-${MODULE_VERSION#v}.md" dist/RELEASE-NOTES.md
           cd dist

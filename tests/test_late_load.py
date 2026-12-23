@@ -515,6 +515,7 @@ exit 1
             env={
                 **os.environ,
                 "PATH": f"{mocks}:{os.environ['PATH']}",
+                "TMPDIR": str(module),
                 "LDSP_TEMP_INSTALL_PATH": str(temp_apk),
                 "LDSP_FLASH_INSTALL": "1",
                 "LDSP_APP_WAIT_KEYS": "0",
